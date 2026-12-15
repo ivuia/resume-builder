@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Copy, Download, FilePlus2, Languages, MoreHorizontal, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import { createBlankDocument, createSampleDocument } from '../core/factory';
 import type { ResumeDocument } from '../core/schema';
@@ -14,7 +14,7 @@ import { confirmDialog } from '../ui/ConfirmDialog';
 import { toast } from '@/components/ui/notchset/toast';
 import { SkeletonRoot, SkeletonSlot } from '@/components/ui/notchset/skeleton';
 import { useDelayed } from '../ui/useDelayed';
-import { SlidingPill, usePresence } from '../ui/motion';
+import { SlidingPill, flip, usePresence } from '../ui/motion';
 
 const REPO_URL = 'https://github.com/ivuia/resume-builder';
 const LOCALE_KEY = 'rb:new-doc-locale';
@@ -34,9 +34,17 @@ export function ProjectsPage() {
     setLocaleState(l);
   };
 
+  // After the first load, list changes (delete, duplicate, undo) glide:
+  // the other cards slide into their new places instead of jumping.
+  const loaded = useRef(false);
   const refresh = () =>
     loadAllProjects()
-      .then(setProjects)
+      .then((list) => {
+        if (!loaded.current) {
+          loaded.current = true;
+          setProjects(list);
+        } else flip('.project-card[data-flip-id]', () => setProjects(list));
+      })
       .catch((e) => {
         setError(String(e?.message ?? e));
         setProjects([]);
@@ -81,8 +89,8 @@ export function ProjectsPage() {
         </div>
       ) : (
         <div className="project-grid">
-          {projects.map((p) => (
-            <ProjectCard key={p.id} doc={p} onChange={refresh} />
+          {projects.map((p, i) => (
+            <ProjectCard key={p.id} doc={p} index={i} onChange={refresh} />
           ))}
         </div>
       )}
@@ -147,10 +155,10 @@ export function ProjectsPage() {
             </div>
           </div>
           <div className="template-grid">
-            {samples.map((sample) => {
+            {samples.map((sample, i) => {
               const t = getTemplate(sample.templateId);
               return (
-                <article key={t.id} className="template-card">
+                <article key={t.id} className="template-card t-rise" style={{ '--i': i } as CSSProperties}>
                   <button type="button" className="template-card-stage" onClick={() => create(createSampleDocument(t.id, locale))} aria-label={`Criar com ${t.name}`}>
                     <DocumentThumbnail doc={sample} width={196} />
                   </button>
@@ -169,7 +177,7 @@ export function ProjectsPage() {
                 </article>
               );
             })}
-            <article className="template-card template-card--blank">
+            <article className="template-card template-card--blank t-rise" style={{ '--i': samples.length } as CSSProperties}>
               <button type="button" className="template-card-stage template-card-stage--blank" onClick={() => create(createBlankDocument(first.id, locale))}>
                 <span className="blank-sheet">
                   <FilePlus2 size={28} strokeWidth={1.4} />
@@ -230,7 +238,7 @@ function BrandGlyph() {
   );
 }
 
-function ProjectCard({ doc, onChange }: { doc: ResumeDocument; onChange: () => void }) {
+function ProjectCard({ doc, index, onChange }: { doc: ResumeDocument; index: number; onChange: () => void }) {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(doc.name);
   const [menu, setMenu] = useState(false);
@@ -252,7 +260,7 @@ function ProjectCard({ doc, onChange }: { doc: ResumeDocument; onChange: () => v
   };
 
   return (
-    <article className="project-card">
+    <article className="project-card t-rise" data-flip-id={doc.id} style={{ '--i': index } as CSSProperties}>
       <button type="button" className="project-card-preview" onClick={open} aria-label={`Abrir ${doc.name}`}>
         <DocumentThumbnail doc={doc} width={168} />
       </button>

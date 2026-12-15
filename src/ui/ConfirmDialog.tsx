@@ -43,7 +43,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
-  if (current && !current.confirmed) current.resolve(false); // only one at a time
+  if (current) current.resolve(current.confirmed); // only one at a time
   return new Promise((resolve) => {
     current = { ...options, resolve, confirmed: false };
     emit();
@@ -52,10 +52,14 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
 
 /** Called once the dialog has closed, whichever way. */
 function close() {
-  if (!current) return;
-  if (!current.confirmed) current.resolve(false);
+  const p = current;
+  if (!p) return;
   current = null;
   emit();
+  // A confirmed action answers once the panel has folded away (200ms), so
+  // whatever the caller changes next happens in view, not behind the scrim.
+  if (p.confirmed) setTimeout(() => p.resolve(true), 220);
+  else p.resolve(false);
 }
 
 export function ConfirmHost() {
@@ -96,7 +100,6 @@ export function ConfirmHost() {
                 if (!p) return;
                 await p.action?.();
                 p.confirmed = true;
-                p.resolve(true);
               }}
             >
               {shown.confirmLabel ?? 'Confirmar'}

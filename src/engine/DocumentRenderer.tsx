@@ -95,7 +95,7 @@ function PageView({
   const Layout = template.PageLayout;
 
   return (
-    <div className="rb-page-frame" data-page-index={pageIndex}>
+    <div className="rb-page-frame" data-page-index={pageIndex} data-flip-id={page.id}>
       {bridge?.renderPageChrome?.(page, pageIndex)}
       <div
         ref={ref}
