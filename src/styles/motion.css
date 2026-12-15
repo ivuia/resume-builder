@@ -1,0 +1,300 @@
+/* ==================================================================
+   UI transitions adapted from Transitions.dev
+   (https://transitions.dev/library.html): durations, curves and
+   distances are theirs; selectors are the app's.
+   Modal, toast, buttons and skeletons animate through Notchset.
+   ================================================================== */
+
+:root {
+  --t-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Menu dropdown: origin-aware open / close ---------- */
+
+.editor .menu,
+.project-card .menu {
+  transform-origin: top right;
+  transform: scale(1);
+  opacity: 1;
+  transition:
+    transform 250ms var(--t-ease),
+    opacity 250ms var(--t-ease);
+}
+
+@starting-style {
+  .editor .menu,
+  .project-card .menu {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+}
+
+.editor .menu.is-closing,
+.project-card .menu.is-closing {
+  transform: scale(0.99);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 150ms var(--t-ease),
+    opacity 150ms var(--t-ease);
+}
+
+/* ---------- Panel reveal: the tool panel slides in from the rail ---------- */
+
+.tool-panel {
+  transition:
+    transform 400ms var(--t-ease),
+    opacity 400ms var(--t-ease),
+    filter 400ms var(--t-ease);
+}
+
+@starting-style {
+  .tool-panel {
+    transform: translateX(-12px);
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+/* ---------- Accordion: grid-rows height + content blur ---------- */
+
+.t-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 250ms var(--t-ease);
+}
+
+.is-open > .t-acc-panel {
+  grid-template-rows: 1fr;
+}
+
+.t-acc-panel-inner {
+  min-height: 0;
+  /* clip, with a margin so focus rings at the edges stay visible */
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    opacity 250ms var(--t-ease),
+    filter 250ms var(--t-ease);
+}
+
+.is-open > .t-acc-panel > .t-acc-panel-inner {
+  opacity: 1;
+  filter: none;
+}
+
+.field-group-chevron,
+.sortable-row-chevron {
+  transition: transform 250ms var(--t-ease);
+}
+
+.sortable-row.is-open .sortable-row-chevron {
+  transform: rotate(90deg);
+}
+
+/* ---------- Tabs sliding: one pill follows the active option ---------- */
+
+.subtabs.segmented-tabs,
+.segmented {
+  position: relative;
+  isolation: isolate;
+}
+
+.t-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 0;
+  border-radius: 7px;
+  background: var(--ui-surface);
+  box-shadow: 0 1px 2px rgb(20 18 14 / 0.1);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 250ms var(--t-ease),
+    width 250ms var(--t-ease),
+    height 250ms var(--t-ease);
+}
+
+/* The pill draws the active background now; options only change colour. */
+.segmented:has(> .t-pill) > .segmented-item.is-active,
+.segmented-tabs:has(> .t-pill) > .subtab.is-active {
+  background: none;
+  box-shadow: none;
+}
+
+.segmented-item,
+.segmented-tabs .subtab {
+  transition: color 250ms var(--t-ease);
+}
+
+/* ---------- Toggle: thumb travels with a double bounce ---------- */
+
+.toggle-thumb {
+  translate: 0 0;
+}
+
+.toggle input:checked + .toggle-track .toggle-thumb {
+  translate: 14px 0;
+}
+
+.toggle.is-init input:checked + .toggle-track .toggle-thumb {
+  animation: t-toggle-on 350ms cubic-bezier(0.34, 1.35, 0.64, 1) both;
+}
+
+.toggle.is-init input:not(:checked) + .toggle-track .toggle-thumb {
+  animation: t-toggle-off 350ms cubic-bezier(0.34, 1.35, 0.64, 1) both;
+}
+
+@keyframes t-toggle-on {
+  0% {
+    translate: 0 0;
+  }
+  55% {
+    translate: 15px 0;
+  }
+  80% {
+    translate: 14px 0;
+  }
+  100% {
+    translate: 14px 0;
+  }
+}
+
+@keyframes t-toggle-off {
+  0% {
+    translate: 14px 0;
+  }
+  55% {
+    translate: -1px 0;
+  }
+  80% {
+    translate: 0 0;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+/* ---------- Text states swap ---------- */
+
+.t-text-swap {
+  display: inline-block;
+  transform: translateY(0);
+  filter: blur(0);
+  opacity: 1;
+  transition:
+    transform 150ms ease-in-out,
+    filter 150ms ease-in-out,
+    opacity 150ms ease-in-out;
+}
+
+.t-text-swap.is-exit {
+  transform: translateY(-4px);
+  filter: blur(2px);
+  opacity: 0;
+}
+
+.t-text-swap.is-enter-start {
+  transform: translateY(4px);
+  filter: blur(2px);
+  opacity: 0;
+  transition: none;
+}
+
+/* ---------- Number subtle change ---------- */
+
+.t-subtle-number {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-subtle-slot {
+  position: relative;
+  display: inline-block;
+}
+
+.t-subtle-new {
+  display: inline-block;
+}
+
+.t-subtle-old {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.t-subtle-number.is-animating .t-subtle-new {
+  animation: t-subtle-in 455ms var(--t-ease) both;
+}
+
+.t-subtle-number.is-animating .t-subtle-old {
+  animation: t-subtle-out 455ms var(--t-ease) both;
+}
+
+@keyframes t-subtle-in {
+  from {
+    transform: translateY(calc(0.14em * var(--subtle-dir, 1)));
+    opacity: 0;
+    filter: blur(0.042em);
+  }
+}
+
+@keyframes t-subtle-out {
+  to {
+    transform: translateY(calc(0.14em * var(--subtle-dir, 1) * -1));
+    opacity: 0;
+    filter: blur(0.042em);
+  }
+}
+
+/* ---------- Icon swap ---------- */
+
+.t-icon-swap {
+  position: relative;
+  display: inline-grid;
+}
+
+.t-icon-swap .t-icon {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition:
+    opacity 250ms ease-in-out,
+    filter 250ms ease-in-out,
+    transform 250ms ease-in-out;
+}
+
+.t-icon-swap[data-state='a'] .t-icon[data-icon='b'],
+.t-icon-swap[data-state='b'] .t-icon[data-icon='a'] {
+  opacity: 0;
+  filter: blur(2px);
+  transform: scale(0.25);
+}
+
+/* ---------- Reduced motion: states change instantly ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .editor .menu,
+  .project-card .menu,
+  .tool-panel,
+  .t-acc-panel,
+  .t-acc-panel-inner,
+  .t-pill,
+  .t-text-swap,
+  .t-icon-swap .t-icon {
+    transition: none !important;
+  }
+  .toggle-thumb,
+  .t-subtle-number .t-subtle-new {
+    animation: none !important;
+  }
+  .t-subtle-number .t-subtle-old {
+    display: none;
+  }
+}

@@ -1,23 +1,32 @@
-import { Component, createContext, useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Component, createContext, useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { getBlockDefinition, withDefaults } from '../blocks/registry';
 import type { RenderContext, RenderMode } from '../blocks/types';
-import type { Block, ID, Page, ResumeDocument } from '../core/schema';
+import type { Block, BlockLayout, ID, Page, ResumeDocument } from '../core/schema';
+import { docStrings } from '../i18n/document';
 import { getTemplate } from '../templates/registry';
 import type { RegionDefinition, TemplateDefinition } from '../templates/types';
 import { themeVars } from './theme';
 
 /**
  * The document engine's renderer. It is the only place that turns document
- * data into markup, and it is used by the editor canvas, thumbnails and the
- * PDF export, so what you edit is exactly what gets exported.
+ * data into markup, and it is used by the editor canvas, thumbnails and every
+ * export, so what you edit is exactly what gets exported.
  *
- * Editing affordances are injected through an optional `EditorBridge`; the
- * renderer itself knows nothing about the editor store.
+ * Editing affordances (selection, toolbars, drag and drop) are injected
+ * through an optional `EditorBridge`; the renderer knows nothing about the
+ * editor store or the drag-and-drop library.
  */
 
 export interface RegionRef {
   pageId: ID;
   regionId: string;
+}
+
+/** Return value of the bridge's drag-and-drop hooks. */
+export interface DndBinding {
+  ref: (el: HTMLElement | null) => void;
+  props?: Record<string, unknown>;
+  className?: string;
 }
 
 export interface EditorBridge {
@@ -32,6 +41,9 @@ export interface EditorBridge {
   renderPageChrome?: (page: Page, pageIndex: number) => ReactNode;
   /** Blocks currently overflowing their page (highlighted while editing). */
   overflowIds?: Set<ID>;
+  /** Hooks (stable for the bridge's lifetime) that make blocks draggable and regions droppable. */
+  useBlockDnd?: (blockId: ID, at: RegionRef) => DndBinding;
+  useRegionDnd?: (at: RegionRef) => DndBinding;
 }
 
 const BridgeContext = createContext<EditorBridge | null>(null);
@@ -78,47 +90,69 @@ function PageView({
   useOverflowReport(ref, page.id, bridge?.reportOverflow);
 
   const regions = Object.fromEntries(
-    template.regions.map((region) => [
-      region.id,
-      <RegionView key={region.id} doc={doc} page={page} region={region} mode={mode} />,
-    ]),
+    template.regions.map((region) => [region.id, <RegionView key={region.id} doc={doc} page={page} region={region} mode={mode} />]),
   );
   const Layout = template.PageLayout;
 
   return (
     <div className="rb-page-frame" data-page-index={pageIndex}>
       {bridge?.renderPageChrome?.(page, pageIndex)}
-      <div ref={ref} className={`rb-page ${template.className}`} style={themeVars(doc.theme, doc.page.format)} data-page-id={page.id}>
+      <div
+        ref={ref}
+        className={`rb-page ${template.className}`}
+        style={themeVars(doc.theme, doc.page.format)}
+        data-page-id={page.id}
+        lang={doc.locale}
+      >
         <Layout doc={doc} page={page} pageIndex={pageIndex} regions={regions} />
       </div>
     </div>
   );
 }
 
+const noDnd = (): DndBinding | null => null;
+
 function RegionView({ doc, page, region, mode }: { doc: ResumeDocument; page: Page; region: RegionDefinition; mode: RenderMode }) {
   const bridge = useContext(BridgeContext);
-  const ids = page.regions[region.id] ?? [];
-  const ctx: RenderContext = { doc, mode, tone: region.tone };
   const at = { pageId: page.id, regionId: region.id };
+  const dnd = (bridge?.useRegionDnd ?? noDnd)(at);
+  // Hidden blocks are never drawn, not even while editing, so the canvas stays
+  // identical to the PDF. They remain listed (and selectable) in the outline.
+  const ids = (page.regions[region.id] ?? []).filter((id) => doc.blocks[id] && !doc.blocks[id]!.layout?.hidden);
+  const ctx: RenderContext = { doc, mode, tone: region.tone, strings: docStrings(doc.locale) };
   const active = bridge?.activeRegion?.pageId === page.id && bridge.activeRegion.regionId === region.id;
 
   return (
     <div
-      className={`rb-region rb-tone-${region.tone}${active ? ' is-active' : ''}${ids.length === 0 ? ' is-empty' : ''}`}
+      ref={dnd?.ref}
+      {...dnd?.props}
+      className={`rb-region rb-tone-${region.tone}${active ? ' is-active' : ''}${ids.length === 0 ? ' is-empty' : ''} ${dnd?.className ?? ''}`}
       data-region={region.id}
       data-region-label={region.label}
       onClick={bridge ? () => bridge.selectRegion(at) : undefined}
     >
-      {ids.map((id) => {
-        const block = doc.blocks[id];
-        return block ? <BlockView key={id} block={block} ctx={ctx} at={at} /> : null;
-      })}
+      {ids.map((id) => (
+        <BlockView key={id} block={doc.blocks[id]!} ctx={ctx} at={at} />
+      ))}
     </div>
   );
 }
 
-function BlockView({ block, ctx, at }: { block: Block; ctx: RenderContext; at: { pageId: ID; regionId: string } }) {
+function layoutStyle(layout: BlockLayout | undefined): CSSProperties | undefined {
+  if (!layout) return undefined;
+  const style: CSSProperties = {};
+  if (layout.marginTop) style.marginTop = `${layout.marginTop}mm`;
+  if (layout.marginBottom) style.marginBottom = `${layout.marginBottom}mm`;
+  if (layout.indentLeft) style.marginLeft = `${layout.indentLeft}mm`;
+  if (layout.indentRight) style.marginRight = `${layout.indentRight}mm`;
+  if (layout.offsetX || layout.offsetY) style.translate = `${layout.offsetX ?? 0}mm ${layout.offsetY ?? 0}mm`;
+  if (layout.fontScale && layout.fontScale !== 1) style.fontSize = `${layout.fontScale}em`;
+  return style;
+}
+
+function BlockView({ block, ctx, at }: { block: Block; ctx: RenderContext; at: RegionRef }) {
   const bridge = useContext(BridgeContext);
+  const dnd = (bridge?.useBlockDnd ?? noDnd)(block.id, at);
   const def = getBlockDefinition(block.type);
   const selected = bridge?.selectedBlockId === block.id;
   const overflowing = bridge?.overflowIds?.has(block.id);
@@ -126,7 +160,10 @@ function BlockView({ block, ctx, at }: { block: Block; ctx: RenderContext; at: {
 
   return (
     <div
-      className={`rb-block rb-block--${block.type}${selected ? ' is-selected' : ''}${overflowing ? ' is-overflowing' : ''}`}
+      ref={dnd?.ref}
+      {...dnd?.props}
+      className={`rb-block rb-block--${block.type}${selected ? ' is-selected' : ''}${overflowing ? ' is-overflowing' : ''} ${dnd?.className ?? ''}`}
+      style={layoutStyle(block.layout)}
       data-block-id={block.id}
       onClick={
         bridge
@@ -164,11 +201,7 @@ class BlockErrorBoundary extends Component<{ type: string; children: ReactNode }
  * Regions have a fixed height (the page), so overflow means content that would
  * be cut in the PDF.
  */
-function useOverflowReport(
-  ref: React.RefObject<HTMLDivElement | null>,
-  pageId: ID,
-  report: EditorBridge['reportOverflow'],
-) {
+function useOverflowReport(ref: React.RefObject<HTMLDivElement | null>, pageId: ID, report: EditorBridge['reportOverflow']) {
   const last = useRef('');
   useLayoutEffect(() => {
     const el = ref.current;

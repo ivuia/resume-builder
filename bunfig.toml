@@ -1,0 +1,3 @@
+# Tailwind (only used by the Beautiful UI components) for `bun ./index.html`.
+[serve.static]
+plugins = ["bun-plugin-tailwind"]

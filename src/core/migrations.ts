@@ -7,9 +7,41 @@ import { SCHEMA_VERSION, type ResumeDocument } from './schema';
 type Migration = (doc: Record<string, unknown>) => Record<string, unknown>;
 
 const MIGRATIONS: Record<number, Migration> = {
-  // Example for the future:
-  // 1: (doc) => ({ ...doc, schemaVersion: 2, newField: defaultValue }),
+  // v1 → v2: document language, and the library preset each block came from.
+  1: (doc) => {
+    const blocks = { ...(doc.blocks as Record<string, Record<string, unknown>>) };
+    for (const [id, block] of Object.entries(blocks)) {
+      blocks[id] = { ...block, preset: block.preset ?? inferPreset(block) };
+    }
+    return { ...doc, schemaVersion: 2, locale: doc.locale ?? 'pt-BR', blocks };
+  },
 };
+
+/** Best guess of the library item a v1 block was created from. */
+function inferPreset(block: Record<string, unknown>): string {
+  const props = (block.props ?? {}) as Record<string, unknown>;
+  switch (block.type) {
+    case 'contact': {
+      const fields = props.fields as string[] | undefined;
+      return fields?.length === 1 ? fields[0]! : 'contact';
+    }
+    case 'social-links':
+      return 'social';
+    case 'entries':
+      return (
+        { briefcase: 'experience', 'graduation-cap': 'education', folder: 'projects', 'badge-check': 'certifications', trophy: 'achievements', calendar: 'timeline' }[
+          props.icon as string
+        ] ?? 'experience'
+      );
+    case 'skills':
+      if (props.icon === 'languages') return 'languages';
+      return { bars: 'skill-bars', tags: 'skill-tags', dots: 'proficiency' }[props.display as string] ?? 'skill-list';
+    case 'divider':
+      return props.style === 'accent' ? 'decorative-line' : 'divider';
+    default:
+      return String(block.type);
+  }
+}
 
 export class DocumentVersionError extends Error {}
 

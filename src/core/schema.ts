@@ -10,7 +10,9 @@
  * persisted documents changes.
  */
 
-export const SCHEMA_VERSION = 1;
+import type { Locale } from '../i18n/document';
+
+export const SCHEMA_VERSION = 2;
 
 export type ID = string;
 
@@ -22,6 +24,8 @@ export interface ResumeDocument {
   updatedAt: number;
   /** Id of a template registered in `templates/registry.ts`. */
   templateId: string;
+  /** Language of the resume (section titles, level labels…). Added in v2. */
+  locale: Locale;
   profile: Profile;
   /** All blocks of the document, keyed by id. */
   blocks: Record<ID, Block>;
@@ -77,6 +81,25 @@ export interface Block<D = unknown, P = unknown> {
   type: string;
   data: D;
   props: P;
+  /** Library item the block was created from (e.g. "education"). Added in v2. */
+  preset?: string;
+  /** Free fine-tuning applied on top of the template's layout. Added in v2. */
+  layout?: BlockLayout;
+}
+
+/** Per-block adjustments. All lengths in millimetres; all fields optional. */
+export interface BlockLayout {
+  marginTop?: number;
+  marginBottom?: number;
+  indentLeft?: number;
+  indentRight?: number;
+  /** Visual nudge that does not affect the flow of other blocks. */
+  offsetX?: number;
+  offsetY?: number;
+  /** Text size multiplier for this block only. */
+  fontScale?: number;
+  /** Kept in the document but not rendered or exported. */
+  hidden?: boolean;
 }
 
 /** Generic dated entry, used by experience, education, projects, etc. */

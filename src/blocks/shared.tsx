@@ -22,20 +22,15 @@ export function sectionDefaults(icon: string): SectionProps {
   return { showTitle: true, showIcon: true, icon };
 }
 
-export function SectionFields({
-  title,
-  props,
-  setTitle,
-  setProps,
-}: {
-  title: string;
-  props: SectionProps;
-  setTitle: (v: string) => void;
-  setProps: (p: Partial<SectionProps>) => void;
-}) {
+/** Section title: always the first field of a "Content" tab. */
+export function SectionTitleField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return <TextInput label="Título da seção" value={value} onChange={onChange} />;
+}
+
+/** Header style options: first group of a "Style" tab. */
+export function SectionStyleFields({ props, setProps }: { props: SectionProps; setProps: (p: Partial<SectionProps>) => void }) {
   return (
     <FieldGroup title="Cabeçalho da seção">
-      <TextInput label="Título" value={title} onChange={setTitle} />
       <Toggle label="Mostrar título" checked={props.showTitle} onChange={(v) => setProps({ showTitle: v })} />
       <Toggle label="Mostrar ícone" checked={props.showIcon} onChange={(v) => setProps({ showIcon: v })} />
       {props.showIcon && <IconPicker label="Ícone" value={props.icon} onChange={(v) => setProps({ icon: v })} />}
@@ -72,4 +67,11 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 /** Placeholder text shown only while editing, never printed. */
 export function Placeholder({ mode, text }: { mode: string; text: string }) {
   return mode === 'edit' ? <span className="rb-placeholder">{text}</span> : null;
+}
+
+/** "## Title\n\nbody" — skips empty sections. */
+export function mdSection(title: string, body: string): string {
+  const b = body.trim();
+  if (!b) return '';
+  return title.trim() ? `## ${title.trim()}\n\n${b}` : b;
 }

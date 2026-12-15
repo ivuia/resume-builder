@@ -40,8 +40,12 @@ const FACES: [family: string, weight: number, url: string, range: string][] = [
 ];
 
 export function registerBundledFonts() {
-  // Imported URLs are relative to the script, not to the document: resolve them.
-  const resolve = (url: string) => new URL(url, import.meta.url).href;
+  // In the production build imported URLs are relative to the script ("./x.woff2"),
+  // not to the document, so they are resolved against the script's URL. The dev
+  // server hands out root-relative URLs ("/_bun/asset/…") and a file:// script
+  // URL, so those are resolved against the page instead.
+  const scriptBase = /^https?:/.test(import.meta.url) ? import.meta.url : document.baseURI;
+  const resolve = (url: string) => new URL(url, url.startsWith('/') ? document.baseURI : scriptBase).href;
   const css = FACES.map(
     ([family, weight, url, range]) =>
       `@font-face{font-family:'${family}';font-style:normal;font-weight:${weight};font-display:swap;src:url("${resolve(url)}") format('woff2');unicode-range:${range};}`,

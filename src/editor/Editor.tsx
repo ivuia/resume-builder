@@ -3,10 +3,14 @@ import { defaultExporter } from '../export';
 import { loadProject, saveProject } from '../persistence/projects';
 import { navigate } from '../router';
 import { Canvas } from './Canvas';
+import { EditorDndProvider } from './dnd';
 import { Inspector } from './Inspector';
 import { LeftPanel } from './panels/LeftPanel';
 import { actions, useEditor } from './store';
 import { TopBar } from './TopBar';
+import { Progress } from '@/components/ui/notchset/progress';
+import { toast } from '@/components/ui/notchset/toast';
+import { useDelayed } from '../ui/useDelayed';
 
 export type SaveStatus = 'saved' | 'saving' | 'error';
 
@@ -43,7 +47,7 @@ export function Editor({ projectId }: { projectId: string }) {
     if (doc) document.title = `${doc.name} — Resume Builder`;
   }, [doc?.name]);
 
-  if (status === 'loading') return <div className="center-screen muted">Carregando projeto…</div>;
+  if (status === 'loading') return <EditorLoading />;
   if (status !== 'ready' || !doc) {
     return (
       <div className="center-screen">
@@ -59,8 +63,10 @@ export function Editor({ projectId }: { projectId: string }) {
     <div className="editor">
       <TopBar saveStatus={saveStatus} />
       <div className="editor-body">
-        <LeftPanel />
-        <Canvas />
+        <EditorDndProvider>
+          <LeftPanel />
+          <Canvas />
+        </EditorDndProvider>
         <Inspector />
       </div>
     </div>
@@ -86,7 +92,10 @@ function useAutosave(setSaveStatus: (s: SaveStatus) => void) {
       pending.current = () =>
         saveProject(doc).then(
           () => setSaveStatus('saved'),
-          () => setSaveStatus('error'),
+          (e) => {
+            setSaveStatus('error');
+            toast('Não foi possível salvar', { tone: 'warn', meta: String(e?.message ?? e) });
+          },
         );
       clearTimeout(timer.current);
       timer.current = setTimeout(flush, 500);
@@ -140,6 +149,19 @@ function useShortcuts() {
         actions.duplicateBlock(selected);
       } else if (key === 'escape') {
         useEditor.getState().select(null);
+      } else if (e.shiftKey && !e.altKey && key.startsWith('arrow')) {
+        // Free positioning: nudge the selected block (0.5 mm, or 2 mm with Ctrl).
+        e.preventDefault();
+        const step = mod ? 2 : 0.5;
+        const layout = useEditor.getState().doc?.blocks[selected]?.layout ?? {};
+        const dx = key === 'arrowleft' ? -step : key === 'arrowright' ? step : 0;
+        const dy = key === 'arrowup' ? -step : key === 'arrowdown' ? step : 0;
+        const round = (v: number) => Math.round(v * 10) / 10;
+        actions.updateBlockLayout(
+          selected,
+          { offsetX: round((layout.offsetX ?? 0) + dx), offsetY: round((layout.offsetY ?? 0) + dy) },
+          'nudge',
+        );
       } else if (e.altKey && key === 'arrowup') {
         e.preventDefault();
         actions.moveBlockBy(selected, -1);
@@ -152,3 +174,14 @@ function useShortcuts() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 }
+
+/** Shown only if opening the project takes a moment (IndexedDB is usually instant). */
+function EditorLoading() {
+  const slow = useDelayed(true, 300);
+  return (
+    <div className="center-screen editor-loading" aria-busy="true">
+      {slow && <Progress value={null} label="ABRINDO PROJETO" status="Lendo do navegador" className="editor-loading-bar" />}
+    </div>
+  );
+}
+

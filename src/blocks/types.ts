@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { Block, Profile, ResumeDocument } from '../core/schema';
+import type { DocStrings } from '../i18n/document';
 
 /**
  * Semantic role of a block. Templates use it to decide which region a block
@@ -23,6 +24,8 @@ export interface RenderContext {
   mode: RenderMode;
   /** Region tone given by the template, e.g. "panel" for a dark sidebar. */
   tone: 'default' | 'panel';
+  /** Texts in the document's language. */
+  strings: DocStrings;
 }
 
 export interface BlockRenderProps<D, P> {
@@ -30,7 +33,7 @@ export interface BlockRenderProps<D, P> {
   ctx: RenderContext;
 }
 
-export interface BlockInspectorProps<D, P> {
+export interface BlockEditorProps<D, P> {
   block: Block<D, P>;
   doc: ResumeDocument;
   /** `key` groups consecutive edits into a single undo step. */
@@ -47,9 +50,17 @@ export interface BlockDefinition<D = any, P = any> {
   createData: () => D;
   defaultProps: P;
   Render: ComponentType<BlockRenderProps<D, P>>;
-  Inspector: ComponentType<BlockInspectorProps<D, P>>;
+  /**
+   * Inspector, "Content" tab: what the block says. Order fields from the most
+   * to the least important: section title, main content, details.
+   */
+  Content?: ComponentType<BlockEditorProps<D, P>>;
+  /** Inspector, "Style" tab: how the block looks. */
+  Style?: ComponentType<BlockEditorProps<D, P>>;
   /** Short human description used in the outline panel. */
   describe?: (block: Block<D, P>, doc: ResumeDocument) => string;
+  /** Plain-content representation, used by text/Markdown/ATS exports. */
+  toMarkdown?: (block: Block<D, P>, doc: ResumeDocument, strings: DocStrings) => string;
 }
 
 /** Shared presentation props for blocks that render a section header. */

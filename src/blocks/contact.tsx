@@ -3,7 +3,7 @@ import { createId } from '../core/ids';
 import type { Profile, SocialLink, SocialNetwork } from '../core/schema';
 import { FieldGroup, Segmented, Select, SortableList, TextInput, Toggle } from '../editor/fields';
 import { Icon, SOCIAL_NETWORKS, socialIcon } from '../ui/icons';
-import { Placeholder, SectionFields, SectionHeader, cx, sectionDefaults } from './shared';
+import { Placeholder, SectionHeader, SectionStyleFields, SectionTitleField, cx, mdSection, sectionDefaults } from './shared';
 import type { BlockDefinition, SectionProps } from './types';
 
 /* ------------------------------------------------------------------ */
@@ -28,6 +28,13 @@ interface ContactProps extends SectionProps {
   layout: 'stack' | 'inline';
 }
 
+function visibleContacts(profile: Profile, fields: ContactField[]) {
+  return CONTACT_FIELDS.filter((f) => fields.includes(f.id))
+    .sort((a, b) => fields.indexOf(a.id) - fields.indexOf(b.id))
+    .map((f) => ({ ...f, value: profile[f.id] }))
+    .filter((f) => f.value);
+}
+
 export const contactBlock: BlockDefinition<ContactData, ContactProps> = {
   type: 'contact',
   label: 'Contato',
@@ -41,12 +48,15 @@ export const contactBlock: BlockDefinition<ContactData, ContactProps> = {
     layout: 'stack',
   },
   describe: (b) => (b.props.fields.length === 1 ? labelOf(b.props.fields[0]!) : b.data.title),
+  toMarkdown: (b, doc) =>
+    mdSection(
+      b.props.showTitle ? b.data.title : '',
+      visibleContacts(doc.profile, b.props.fields)
+        .map((f) => `- ${f.value}`)
+        .join('\n'),
+    ),
   Render: ({ block, ctx }) => {
-    const { profile } = ctx.doc;
-    const items = CONTACT_FIELDS.filter((f) => block.props.fields.includes(f.id))
-      .sort((a, b) => block.props.fields.indexOf(a.id) - block.props.fields.indexOf(b.id))
-      .map((f) => ({ ...f, value: profile[f.id as keyof Profile] as string }))
-      .filter((f) => f.value);
+    const items = visibleContacts(ctx.doc.profile, block.props.fields);
     return (
       <section className="rb-section rb-contact">
         <SectionHeader title={block.data.title} props={block.props} />
@@ -69,35 +79,34 @@ export const contactBlock: BlockDefinition<ContactData, ContactProps> = {
       </section>
     );
   },
-  Inspector: ({ block, doc, setData, setProps, setProfile }) => {
+  Content: ({ block, doc, setData, setProps, setProfile }) => {
     const p = block.props;
     return (
       <>
-        <FieldGroup title="Dados de contato">
-          {CONTACT_FIELDS.map((f) => (
-            <div key={f.id} className="contact-field-row">
-              <TextInput
-                label={f.label}
-                value={doc.profile[f.id]}
-                placeholder={f.placeholder}
-                onChange={(v) => setProfile({ [f.id]: v }, `profile.${f.id}`)}
-              />
-              <Toggle
-                label="Exibir"
-                checked={p.fields.includes(f.id)}
-                onChange={(v) =>
-                  setProps({ fields: v ? [...p.fields, f.id] : p.fields.filter((x) => x !== f.id) })
-                }
-              />
-            </div>
-          ))}
-        </FieldGroup>
-        <SectionFields
-          title={block.data.title}
-          props={p}
-          setTitle={(v) => setData({ title: v }, 'title')}
-          setProps={(x) => setProps(x)}
-        />
+        <SectionTitleField value={block.data.title} onChange={(v) => setData({ title: v }, 'title')} />
+        {CONTACT_FIELDS.map((f) => (
+          <div key={f.id} className="contact-field-row">
+            <TextInput
+              label={f.label}
+              value={doc.profile[f.id]}
+              placeholder={f.placeholder}
+              onChange={(v) => setProfile({ [f.id]: v }, `profile.${f.id}`)}
+            />
+            <Toggle
+              label="Exibir neste bloco"
+              checked={p.fields.includes(f.id)}
+              onChange={(v) => setProps({ fields: v ? [...p.fields, f.id] : p.fields.filter((x) => x !== f.id) })}
+            />
+          </div>
+        ))}
+      </>
+    );
+  },
+  Style: ({ block, setProps }) => {
+    const p = block.props;
+    return (
+      <>
+        <SectionStyleFields props={p} setProps={(x) => setProps(x)} />
         <FieldGroup title="Aparência">
           <Toggle label="Ícones" checked={p.showIcons} onChange={(v) => setProps({ showIcons: v })} />
           <Segmented
@@ -140,6 +149,14 @@ export const socialLinksBlock: BlockDefinition<SocialData, SocialProps> = {
   createData: () => ({ title: 'Links' }),
   defaultProps: { ...sectionDefaults('link'), showIcons: true, display: 'url', layout: 'stack' },
   describe: (b) => b.data.title,
+  toMarkdown: (b, doc) =>
+    mdSection(
+      b.props.showTitle ? b.data.title : '',
+      doc.profile.links
+        .filter((l) => l.url)
+        .map((l) => `- ${l.label ? `${l.label}: ` : ''}${l.url}`)
+        .join('\n'),
+    ),
   Render: ({ block, ctx }) => {
     const links = ctx.doc.profile.links.filter((l) => l.url || l.label);
     return (
@@ -166,37 +183,35 @@ export const socialLinksBlock: BlockDefinition<SocialData, SocialProps> = {
       </section>
     );
   },
-  Inspector: ({ block, doc, setData, setProps, setProfile }) => {
+  Content: ({ block, doc, setData, setProfile }) => (
+    <>
+      <SectionTitleField value={block.data.title} onChange={(v) => setData({ title: v }, 'title')} />
+      <SortableList<SocialLink>
+        items={doc.profile.links}
+        onChange={(links) => setProfile({ links }, 'profile.links')}
+        itemTitle={(l) => l.label || prettyUrl(l.url)}
+        addLabel="Adicionar link"
+        createItem={() => ({ id: createId(), network: 'linkedin', label: '', url: '' })}
+        renderItem={(l, update) => (
+          <>
+            <TextInput label="Rótulo" value={l.label} onChange={(v) => update({ label: v })} />
+            <TextInput label="URL" value={l.url} placeholder="linkedin.com/in/voce" onChange={(v) => update({ url: v })} />
+            <Select<SocialNetwork>
+              label="Rede (define o ícone)"
+              value={l.network}
+              options={SOCIAL_NETWORKS.map((n) => ({ value: n.id, label: n.label }))}
+              onChange={(v) => update({ network: v })}
+            />
+          </>
+        )}
+      />
+    </>
+  ),
+  Style: ({ block, setProps }) => {
     const p = block.props;
     return (
       <>
-        <FieldGroup title="Links">
-          <SortableList<SocialLink>
-            items={doc.profile.links}
-            onChange={(links) => setProfile({ links }, 'profile.links')}
-            itemTitle={(l) => l.label || prettyUrl(l.url)}
-            addLabel="Adicionar link"
-            createItem={() => ({ id: createId(), network: 'linkedin', label: '', url: '' })}
-            renderItem={(l, update) => (
-              <>
-                <Select<SocialNetwork>
-                  label="Rede"
-                  value={l.network}
-                  options={SOCIAL_NETWORKS.map((n) => ({ value: n.id, label: n.label }))}
-                  onChange={(v) => update({ network: v })}
-                />
-                <TextInput label="Rótulo" value={l.label} onChange={(v) => update({ label: v })} />
-                <TextInput label="URL" value={l.url} placeholder="linkedin.com/in/voce" onChange={(v) => update({ url: v })} />
-              </>
-            )}
-          />
-        </FieldGroup>
-        <SectionFields
-          title={block.data.title}
-          props={p}
-          setTitle={(v) => setData({ title: v }, 'title')}
-          setProps={(x) => setProps(x)}
-        />
+        <SectionStyleFields props={p} setProps={(x) => setProps(x)} />
         <FieldGroup title="Aparência">
           <Toggle label="Ícones" checked={p.showIcons} onChange={(v) => setProps({ showIcons: v })} />
           <Segmented

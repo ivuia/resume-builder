@@ -14,7 +14,9 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Copy, GripVertical, Trash2 } from 'lucide-react';
+import { Copy, Eye, EyeOff, GripVertical, Trash2 } from 'lucide-react';
+import { IconSwap } from '../../ui/motion';
+import { blockDisplay } from '../../blocks/library';
 import { getBlockDefinition } from '../../blocks/registry';
 import type { ID, ResumeDocument } from '../../core/schema';
 import { getTemplate } from '../../templates/registry';
@@ -97,8 +99,8 @@ export function OutlinePanel() {
       onDragEnd={onDragEnd}
       onDragCancel={() => setDragging(null)}
     >
-      <div className="outline">
-        <p className="muted small">Arraste para reordenar ou mover entre áreas e páginas.</p>
+      <div className="outline-tree">
+        <p className="muted small">Arraste para reordenar ou mover entre áreas e páginas. Também dá para arrastar direto na página.</p>
         {doc.pages.map((page, pi) => (
           <section key={page.id} className="outline-page">
             <h4 className="outline-page-title">Página {pi + 1}</h4>
@@ -138,16 +140,26 @@ function OutlineRegion({ id, label, ids, doc, selectedId }: { id: string; label:
 
 function SortableOutlineItem({ id, doc, selected }: { id: ID; doc: ResumeDocument; selected: boolean }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const hidden = !!doc.blocks[id]?.layout?.hidden;
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.35 : 1 }}
-      className={'outline-item' + (selected ? ' is-selected' : '')}
+      className={'outline-item' + (selected ? ' is-selected' : '') + (hidden ? ' is-hidden' : '')}
     >
       <button type="button" ref={setActivatorNodeRef} className="icon-btn drag-handle" aria-label="Arrastar" {...attributes} {...listeners}>
         <GripVertical size={14} />
       </button>
       <OutlineItemView doc={doc} id={id} onClick={() => useEditor.getState().select(id)} />
+      <button
+        type="button"
+        className={'icon-btn' + (hidden ? ' is-on' : '')}
+        onClick={() => actions.updateBlockLayout(id, { hidden: !hidden })}
+        aria-label={hidden ? 'Mostrar no currículo' : 'Ocultar do currículo'}
+        title={hidden ? 'Oculto — clique para mostrar' : 'Ocultar do currículo'}
+      >
+        <IconSwap on={hidden} a={<Eye size={13} />} b={<EyeOff size={13} />} />
+      </button>
       <button type="button" className="icon-btn" onClick={() => actions.duplicateBlock(id)} aria-label="Duplicar" title="Duplicar">
         <Copy size={13} />
       </button>
@@ -162,12 +174,12 @@ function OutlineItemView({ doc, id, onClick, overlay }: { doc: ResumeDocument; i
   const block = doc.blocks[id];
   if (!block) return null;
   const def = getBlockDefinition(block.type);
-  const Icon = def?.icon;
+  const { label, icon: Icon } = blockDisplay(block);
   const desc = def?.describe?.(block as never, doc);
   return (
     <button type="button" className={'outline-item-main' + (overlay ? ' is-overlay' : '')} onClick={onClick}>
       {Icon && <Icon size={14} />}
-      <span className="outline-item-label">{def?.label ?? block.type}</span>
+      <span className="outline-item-label">{label}</span>
       {desc && <span className="outline-item-desc">{desc}</span>}
     </button>
   );
