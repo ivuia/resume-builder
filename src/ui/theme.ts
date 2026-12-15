@@ -29,6 +29,7 @@ export function applyUiTheme(theme: UiTheme = getUiTheme()) {
 
 export function setUiTheme(theme: UiTheme) {
   localStorage.setItem(KEY, theme);
+  // ThemeSwitch already wraps this in its own sweep view transition.
   applyUiTheme(theme);
   listeners.forEach((l) => l());
 }

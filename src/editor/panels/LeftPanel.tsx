@@ -43,7 +43,7 @@ export function LeftPanel() {
       {!collapsed && (
         <aside className="tool-panel" id="tool-panel" aria-label={tool.title}>
           <header className="tool-panel-head">
-            <div>
+            <div key={tab} className="t-swap-in">
               <h2 className="tool-panel-title">{tool.title}</h2>
               <p className="tool-panel-hint">{tool.hint}</p>
             </div>
@@ -51,7 +51,7 @@ export function LeftPanel() {
               <X size={16} />
             </button>
           </header>
-          <div className="panel-scroll">
+          <div className="panel-scroll t-swap-in" key={tab}>
             {tab === 'library' && <LibraryPanel />}
             {tab === 'outline' && <OutlinePanel />}
             {tab === 'templates' && <TemplatesPanel />}

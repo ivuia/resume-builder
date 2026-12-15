@@ -277,6 +277,110 @@
   transform: scale(0.25);
 }
 
+/* ---------- Texts reveal: cards rise in with a short stagger ---------- */
+
+/* backwards fill: the keyframes only cover the delay and the run, so
+   hover transforms and transitions work normally afterwards. */
+.t-rise {
+  animation: t-rise 520ms var(--t-ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 7) * 55ms + 40ms);
+}
+
+@keyframes t-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(3px);
+  }
+}
+
+/* ---------- Content swap: panel bodies settle in when they change ---------- */
+
+.t-swap-in {
+  animation: t-swap-in 220ms var(--t-ease) backwards;
+}
+
+@keyframes t-swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+    filter: blur(2px);
+  }
+}
+
+/* A new list entry (experience, link, skill…) settles in the same way. */
+.sortable-row {
+  animation: t-swap-in 220ms var(--t-ease) backwards;
+}
+
+/* ---------- Page side-by-side: route changes (View Transitions) ---------- */
+
+html[data-vt='forward']::view-transition-group(root),
+html[data-vt='back']::view-transition-group(root) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--t-ease);
+}
+
+html[data-vt='forward']::view-transition-old(root) {
+  animation:
+    t-vt-fade-out 180ms ease-out both,
+    t-vt-to-left 420ms var(--t-ease) both;
+}
+
+html[data-vt='forward']::view-transition-new(root) {
+  animation:
+    t-vt-fade-in 300ms ease-out 60ms both,
+    t-vt-from-right 420ms var(--t-ease) both;
+}
+
+html[data-vt='back']::view-transition-old(root) {
+  animation:
+    t-vt-fade-out 180ms ease-out both,
+    t-vt-to-right 420ms var(--t-ease) both;
+}
+
+html[data-vt='back']::view-transition-new(root) {
+  animation:
+    t-vt-fade-in 300ms ease-out 60ms both,
+    t-vt-from-left 420ms var(--t-ease) both;
+}
+
+@keyframes t-vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes t-vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes t-vt-to-left {
+  to {
+    transform: translateX(-32px);
+  }
+}
+
+@keyframes t-vt-from-right {
+  from {
+    transform: translateX(32px);
+  }
+}
+
+@keyframes t-vt-to-right {
+  to {
+    transform: translateX(32px);
+  }
+}
+
+@keyframes t-vt-from-left {
+  from {
+    transform: translateX(-32px);
+  }
+}
+
 /* ---------- Reduced motion: states change instantly ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -291,7 +395,15 @@
     transition: none !important;
   }
   .toggle-thumb,
-  .t-subtle-number .t-subtle-new {
+  .t-subtle-number .t-subtle-new,
+  .t-rise,
+  .t-swap-in,
+  .sortable-row {
+    animation: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
   }
   .t-subtle-number .t-subtle-old {

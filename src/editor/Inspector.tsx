@@ -56,7 +56,7 @@ export function Inspector() {
         <span className="inspector-icon" aria-hidden="true">
           {Icon && <Icon size={17} />}
         </span>
-        <div className="inspector-heading">
+        <div className="inspector-heading t-swap-in" key={block.id}>
           <h3 className="inspector-title">{label}</h3>
           {where && <p className="inspector-sub">{where}</p>}
         </div>
@@ -81,7 +81,7 @@ export function Inspector() {
           </button>
         ))}
       </nav>
-      <div className="panel-scroll" key={block.id + current}>
+      <div className="panel-scroll t-swap-in" key={block.id + current}>
         {block.layout?.hidden && (
           <div className="hint-card hint-card--warning">
             <EyeOff size={16} /> Este componente está oculto: não aparece no currículo nem nas exportações.
@@ -159,7 +159,7 @@ function DocumentInspector() {
           </p>
         </div>
       </div>
-      <div className="panel-scroll">
+      <div className="panel-scroll t-swap-in">
         <div className="hint-card">
           <MousePointerClick size={16} />
           {regionLabel ? (

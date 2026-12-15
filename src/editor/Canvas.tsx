@@ -8,6 +8,7 @@ import { computeFitZoom } from './zoom';
 import { useCanvasBlockDnd, useCanvasRegionDnd, useIsDragging } from './dnd';
 import { actions, useEditor } from './store';
 import { confirmDialog } from '../ui/ConfirmDialog';
+import { flip } from '../ui/motion';
 import { toast } from '@/components/ui/notchset/toast';
 
 export function Canvas() {
@@ -45,7 +46,7 @@ export function Canvas() {
       {/* The zoomed box is as wide as the canvas, so pages wrap side by side when they fit. */}
       <div className="canvas-zoom" style={{ zoom, '--z': zoom } as React.CSSProperties}>
         <DocumentRenderer doc={doc} mode="edit" bridge={bridge} />
-        <button type="button" className="btn btn-ghost add-page-btn" onClick={() => actions.addPage()}>
+        <button type="button" className="btn btn-ghost add-page-btn" onClick={() => pagesMove(() => actions.addPage())}>
           <FilePlus2 size={16} /> Adicionar página
         </button>
       </div>
@@ -96,6 +97,13 @@ function BlockToolbar({ id, at }: { id: ID; at: RegionRef }) {
   );
 }
 
+/** Adding, removing and reordering pages: the other pages glide to their new places. */
+const pagesMove = (fn: () => void) =>
+  flip('.rb-mode-edit .rb-page-frame[data-flip-id]', fn, [
+    { opacity: 0, transform: 'scale(0.97)', filter: 'blur(2px)' },
+    { opacity: 1, transform: 'none', filter: 'none' },
+  ]);
+
 function PageToolbar({ page, index, total, overflow }: { page: Page; index: number; total: number; overflow?: Record<string, ID[]> }) {
   const hasOverflow = !!overflow && Object.keys(overflow).length > 0;
   return (
@@ -115,13 +123,13 @@ function PageToolbar({ page, index, total, overflow }: { page: Page; index: numb
         </span>
       )}
       <span className="page-toolbar-actions">
-        <button type="button" className="icon-btn" disabled={index === 0} onClick={() => actions.movePage(page.id, -1)} title="Mover página para cima" aria-label="Mover página para cima">
+        <button type="button" className="icon-btn" disabled={index === 0} onClick={() => pagesMove(() => actions.movePage(page.id, -1))} title="Mover página para cima" aria-label="Mover página para cima">
           <ArrowUp size={14} />
         </button>
-        <button type="button" className="icon-btn" disabled={index === total - 1} onClick={() => actions.movePage(page.id, 1)} title="Mover página para baixo" aria-label="Mover página para baixo">
+        <button type="button" className="icon-btn" disabled={index === total - 1} onClick={() => pagesMove(() => actions.movePage(page.id, 1))} title="Mover página para baixo" aria-label="Mover página para baixo">
           <ArrowDown size={14} />
         </button>
-        <button type="button" className="icon-btn" onClick={() => actions.addPage(index)} title="Inserir página depois desta" aria-label="Inserir página depois desta">
+        <button type="button" className="icon-btn" onClick={() => pagesMove(() => actions.addPage(index))} title="Inserir página depois desta" aria-label="Inserir página depois desta">
           <FilePlus2 size={14} />
         </button>
         <button
@@ -130,7 +138,7 @@ function PageToolbar({ page, index, total, overflow }: { page: Page; index: numb
           disabled={total <= 1}
           onClick={async () => {
             const count = Object.values(page.regions).flat().length;
-            if (count === 0) return actions.removePage(page.id);
+            if (count === 0) return pagesMove(() => actions.removePage(page.id));
             const ok = await confirmDialog({
               kicker: `Página ${index + 1} de ${total}`,
               title: `Excluir a página ${index + 1}?`,
@@ -139,10 +147,10 @@ function PageToolbar({ page, index, total, overflow }: { page: Page; index: numb
               danger: true,
             });
             if (!ok) return;
-            actions.removePage(page.id);
+            pagesMove(() => actions.removePage(page.id));
             toast(`Página ${index + 1} excluída`, {
               meta: `${count} ${count === 1 ? 'componente' : 'componentes'}`,
-              action: { label: 'Desfazer', onClick: () => useEditor.getState().undo(), then: { title: 'Página restaurada' } },
+              action: { label: 'Desfazer', onClick: () => pagesMove(() => useEditor.getState().undo()), then: { title: 'Página restaurada' } },
             });
           }}
           title="Excluir página"

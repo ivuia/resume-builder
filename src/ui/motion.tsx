@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 
 /*
  * Small helpers for the transitions adapted from transitions.dev
@@ -147,4 +148,62 @@ export function IconSwap({ on, a, b }: { on: boolean; a: ReactNode; b: ReactNode
       </span>
     </span>
   );
+}
+
+type DocWithVT = Document & {
+  startViewTransition?: (arg: (() => void) | { update: () => void; types?: string[] }) => { finished: Promise<void> };
+};
+
+/**
+ * Runs a state update inside a View Transition when the browser has them and
+ * motion is allowed; otherwise just runs it. `type` lands on <html> as
+ * data-vt so CSS can pick the animation (forward / back / theme / list).
+ */
+export function withViewTransition(update: () => void, type = 'default') {
+  const d = document as DocWithVT;
+  if (!d.startViewTransition || reduced()) {
+    update();
+    return;
+  }
+  const root = document.documentElement;
+  root.dataset.vt = type;
+  // React must commit inside the callback, or the "new" snapshot is stale.
+  const t = d.startViewTransition(() => flushSync(update));
+  t.finished.finally(() => {
+    if (root.dataset.vt === type) delete root.dataset.vt;
+  });
+}
+
+const FLIP_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+/**
+ * FLIP: measures the elements matching `selector` (keyed by data-flip-id),
+ * applies the update, then glides each survivor from its old place to the
+ * new one. Unlike a view transition it stays clipped by scroll containers.
+ * Elements living under CSS `zoom` are corrected with currentCSSZoom.
+ */
+export function flip(selector: string, update: () => void, enter?: Keyframe[]) {
+  if (reduced()) {
+    update();
+    return;
+  }
+  const before = new Map<string, DOMRect>();
+  document.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+    if (el.dataset.flipId) before.set(el.dataset.flipId, el.getBoundingClientRect());
+  });
+  flushSync(update);
+  document.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+    const was = el.dataset.flipId ? before.get(el.dataset.flipId) : undefined;
+    if (!was) {
+      // Newcomers play `enter`, or their own CSS entrance.
+      if (enter) el.animate(enter, { duration: 400, easing: FLIP_EASE, delay: 80, fill: 'backwards' });
+      return;
+    }
+    const now = el.getBoundingClientRect();
+    const z = (el as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
+    const dx = (was.left - now.left) / z;
+    const dy = (was.top - now.top) / z;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+    el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 400, easing: FLIP_EASE });
+  });
 }
