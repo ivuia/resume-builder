@@ -1,0 +1,155 @@
+/* ==================================================================
+   Document engine base styles: pages, regions and tone variables.
+   Units are physical (mm / pt) so screen and PDF match exactly.
+   ================================================================== */
+
+.rb-document {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rb-page-frame {
+  position: relative;
+}
+
+.rb-page {
+  position: relative;
+  width: var(--rb-page-w);
+  height: var(--rb-page-h);
+  overflow: hidden;
+  background: var(--rb-page);
+  color: var(--rb-text);
+  font-family: var(--rb-font-body);
+  font-size: var(--rb-fs);
+  line-height: var(--rb-lh);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  font-kerning: normal;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+  overflow-wrap: break-word;
+}
+
+.rb-page *,
+.rb-page *::before,
+.rb-page *::after {
+  box-sizing: border-box;
+}
+
+/* Regions fill the box the template gives them, so their bottom edge is the
+   page limit used for overflow detection. */
+.rb-region {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rb-space) * 6mm);
+  min-height: 0;
+  min-width: 0;
+  color: var(--fg);
+}
+
+/* Tone variables: every block colors itself only through these. */
+.rb-tone-default {
+  --fg: var(--rb-text);
+  --fg-muted: var(--rb-muted);
+  --fg-accent: var(--rb-accent);
+  --fg-rule: var(--rb-rule);
+  --fg-soft: color-mix(in srgb, var(--rb-accent) 11%, transparent);
+  --fg-contrast: var(--rb-page);
+}
+
+.rb-tone-panel {
+  --fg: var(--rb-panel-text);
+  --fg-muted: color-mix(in srgb, var(--rb-panel-text) 74%, transparent);
+  --fg-accent: var(--rb-panel-text);
+  --fg-rule: color-mix(in srgb, var(--rb-panel-text) 30%, transparent);
+  --fg-soft: color-mix(in srgb, var(--rb-panel-text) 15%, transparent);
+  --fg-contrast: var(--rb-panel);
+}
+
+.rb-block {
+  position: relative;
+  break-inside: avoid;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Editing affordances (edit mode only, never printed)                 */
+/* ------------------------------------------------------------------ */
+
+.rb-mode-edit .rb-page-frame {
+  margin-bottom: 36px;
+}
+
+.rb-mode-edit .rb-page {
+  overflow: visible; /* overflowing blocks stay visible and get flagged */
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 10px 36px rgb(0 0 0 / 0.1);
+}
+
+.rb-mode-edit .rb-region {
+  cursor: default;
+  border-radius: 2px;
+}
+
+.rb-mode-edit .rb-region.is-empty {
+  min-height: 24mm;
+  outline: 1px dashed color-mix(in srgb, var(--fg) 35%, transparent);
+  outline-offset: -1px;
+  align-items: center;
+  justify-content: center;
+}
+
+.rb-mode-edit .rb-region.is-empty::before {
+  content: attr(data-region-label) ' · área vazia';
+  font: 500 11px/1.3 system-ui, sans-serif;
+  color: color-mix(in srgb, var(--fg) 55%, transparent);
+}
+
+.rb-mode-edit .rb-region.is-active {
+  outline: 1.5px dashed var(--ui-primary, #3554d1);
+  outline-offset: 2mm;
+}
+
+.rb-mode-edit .rb-block {
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.rb-mode-edit .rb-block:hover {
+  outline: 1px solid color-mix(in srgb, var(--ui-primary, #3554d1) 55%, transparent);
+  outline-offset: 1.2mm;
+}
+
+.rb-mode-edit .rb-block.is-selected {
+  outline: 2px solid var(--ui-primary, #3554d1);
+  outline-offset: 1.2mm;
+  z-index: 3;
+}
+
+.rb-mode-edit .rb-block.is-overflowing {
+  outline: 1.5px dashed #d93025;
+  outline-offset: 1mm;
+  background: repeating-linear-gradient(-45deg, rgb(217 48 37 / 0.07) 0 6px, transparent 6px 12px);
+}
+
+.rb-placeholder {
+  display: inline-block;
+  color: var(--fg-muted, #888);
+  font-style: italic;
+  opacity: 0.75;
+}
+
+/* Thumbnails */
+.thumb {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+}
+
+.thumb-inner {
+  transform-origin: top left;
+  width: max-content;
+  pointer-events: none;
+}

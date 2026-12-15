@@ -1,0 +1,657 @@
+/* ==================================================================
+   Component library styles. Blocks only use tone variables (--fg-*),
+   so they work on light and dark regions of any template. Templates
+   refine them under their own root class.
+   ================================================================== */
+
+.rb-page h1,
+.rb-page h2,
+.rb-page h3,
+.rb-page p,
+.rb-page ul,
+.rb-page ol {
+  margin: 0;
+  padding: 0;
+}
+
+.rb-page ul,
+.rb-page ol {
+  list-style: none;
+}
+
+.rb-align-left {
+  text-align: left;
+  justify-content: flex-start;
+}
+.rb-align-center {
+  text-align: center;
+  justify-content: center;
+}
+.rb-align-right {
+  text-align: right;
+  justify-content: flex-end;
+}
+
+.rb-upper {
+  text-transform: uppercase;
+}
+
+.rb-text {
+  white-space: pre-line;
+  hyphens: auto;
+}
+
+/* ------------------------------------------------------------------ */
+/* Section header                                                      */
+/* ------------------------------------------------------------------ */
+
+.rb-section-head {
+  display: flex;
+  align-items: center;
+  gap: 2.6mm;
+  margin-bottom: calc(var(--rb-space) * 3.2mm);
+  break-after: avoid;
+}
+
+.rb-section-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 6.4mm;
+  height: 6.4mm;
+  border-radius: 50%;
+  background: var(--fg-accent);
+  color: var(--fg-contrast);
+}
+
+.rb-section-icon svg {
+  width: 3.5mm;
+  height: 3.5mm;
+  stroke-width: 2.1;
+}
+
+.rb-section-title {
+  font-family: var(--rb-font-heading);
+  font-size: 1.16em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+.rb-section-rule {
+  flex: 1;
+  height: 0;
+  border-top: 0.75pt solid var(--fg-rule);
+}
+
+/* ------------------------------------------------------------------ */
+/* Identity                                                            */
+/* ------------------------------------------------------------------ */
+
+.rb-photo-wrap {
+  display: flex;
+}
+
+.rb-photo {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: var(--fg-soft);
+  display: grid;
+  place-items: center;
+}
+
+.rb-photo--circle {
+  border-radius: 50%;
+}
+.rb-photo--rounded {
+  border-radius: 12%;
+}
+.rb-photo--square {
+  border-radius: 0;
+}
+
+.rb-photo--ring {
+  border: 1mm solid var(--fg-contrast);
+  box-shadow: 0 0 0 0.6mm var(--fg-accent);
+}
+
+.rb-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rb-photo-initials {
+  font-family: var(--rb-font-heading);
+  font-size: 2.6em;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+}
+
+.rb-name {
+  font-family: var(--rb-font-heading);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: var(--fg);
+}
+
+.rb-name.rb-upper {
+  letter-spacing: 0.08em;
+}
+
+.rb-name--s {
+  font-size: calc(1.7em * var(--name-scale, 1));
+}
+.rb-name--m {
+  font-size: calc(2.15em * var(--name-scale, 1));
+}
+.rb-name--l {
+  font-size: calc(2.6em * var(--name-scale, 1));
+}
+.rb-name--xl {
+  font-size: calc(3.2em * var(--name-scale, 1));
+}
+
+.rb-name-part + .rb-name-part {
+  display: block;
+}
+
+.rb-name-part:first-child:not(:last-child) {
+  display: block;
+  font-weight: 300;
+}
+
+.rb-headline {
+  font-size: 0.95em;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+}
+
+.rb-headline.rb-upper {
+  letter-spacing: 0.2em;
+  font-size: 0.86em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Contact                                                             */
+/* ------------------------------------------------------------------ */
+
+.rb-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rb-space) * 2.2mm);
+}
+
+.rb-contact-list--inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  column-gap: 5mm;
+  row-gap: 1.5mm;
+}
+
+.rb-contact-item {
+  display: flex;
+  align-items: center;
+  gap: 2.4mm;
+  min-width: 0;
+}
+
+.rb-contact-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.6mm;
+  height: 4.6mm;
+  border-radius: 50%;
+  border: 0.6pt solid var(--fg-rule);
+  color: var(--fg-accent);
+}
+
+.rb-contact-icon svg {
+  width: 2.6mm;
+  height: 2.6mm;
+}
+
+.rb-contact-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ */
+/* Entries (experience, education, timeline…)                          */
+/* ------------------------------------------------------------------ */
+
+.rb-entries {
+  --date-w: 19mm;
+  --rail-w: 6mm;
+  --marker: 2.9mm;
+  --marker-top: 0.32em;
+  display: flex;
+  flex-direction: column;
+}
+
+.rb-entry {
+  --entry-gap: calc(var(--rb-space) * 4.2mm);
+  position: relative;
+  padding-bottom: var(--entry-gap);
+  break-inside: avoid;
+}
+
+.rb-entry:last-child {
+  --entry-gap: 0mm;
+}
+
+.rb-entries--timeline .rb-entry {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  column-gap: 3mm;
+}
+
+.rb-entries--timeline.rb-date-left .rb-entry {
+  grid-template-columns: var(--date-w) var(--rail-w) minmax(0, 1fr);
+}
+
+.rb-entries--list.rb-date-left .rb-entry {
+  display: grid;
+  grid-template-columns: var(--date-w) minmax(0, 1fr);
+  column-gap: 4mm;
+}
+
+/* Rail: vertical line connecting markers across entries. */
+.rb-entry-rail {
+  position: relative;
+}
+
+.rb-entry-rail::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  border-left: 0.9pt solid var(--fg-rule);
+  transform: translateX(-50%);
+}
+
+.rb-entry:first-child .rb-entry-rail::before {
+  top: calc(var(--marker-top) + var(--marker) / 2);
+}
+
+.rb-entry:last-child .rb-entry-rail::before {
+  bottom: auto;
+  height: calc(var(--marker-top) + var(--marker) / 2);
+}
+
+.rb-entry:only-child .rb-entry-rail::before {
+  display: none;
+}
+
+/* Segmented rail: each entry gets its own bar, capped by a dot at both ends. */
+.rb-rail-segmented .rb-entry:nth-child(n) .rb-entry-rail::before {
+  display: block;
+  top: calc(var(--marker-top) + var(--marker) / 2);
+  bottom: var(--entry-gap);
+  height: auto;
+}
+
+.rb-rail-segmented .rb-entry-rail::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: var(--entry-gap);
+  width: calc(var(--marker) * 0.8);
+  height: calc(var(--marker) * 0.8);
+  border-radius: 50%;
+  background: var(--fg-accent);
+  transform: translate(-50%, 50%);
+}
+
+.rb-entry-marker {
+  position: absolute;
+  top: var(--marker-top);
+  left: 50%;
+  width: var(--marker);
+  height: var(--marker);
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: var(--fg-contrast);
+  border: 0.9pt solid var(--fg-accent);
+  z-index: 1;
+}
+
+.rb-marker-dot .rb-entry-marker {
+  background: var(--fg-accent);
+  border: 0;
+}
+
+.rb-marker-filled .rb-entry-marker {
+  background: var(--fg-accent);
+}
+
+.rb-marker-ring .rb-entry-marker {
+  background: var(--fg-accent);
+  border-color: var(--fg-contrast);
+  border-width: 0.7mm;
+  box-shadow: 0 0 0 0.8pt var(--fg-accent);
+}
+
+.rb-entry-date {
+  font-size: 0.88em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--fg-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.rb-entry-date--col {
+  padding-top: 0.12em;
+  text-align: right;
+  line-height: 1.3;
+}
+
+.rb-entry-date--inline {
+  margin-bottom: 0.6mm;
+}
+
+.rb-entry-date--right {
+  flex: none;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
+.rb-entry-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3mm;
+}
+
+.rb-entry-title {
+  font-family: var(--rb-font-heading);
+  font-size: 1.07em;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--fg);
+}
+
+.rb-entry-meta {
+  margin-top: 0.4mm;
+  font-size: 0.93em;
+  color: var(--fg-muted);
+  font-style: italic;
+}
+
+.rb-entry-desc {
+  margin-top: 1.2mm !important;
+  white-space: pre-line;
+}
+
+.rb-entry-bullets {
+  margin-top: 1.2mm !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6mm;
+}
+
+.rb-entry-bullets li {
+  position: relative;
+  padding-left: 3.6mm;
+}
+
+.rb-entry-bullets li::before {
+  content: '';
+  position: absolute;
+  left: 0.6mm;
+  top: 0.62em;
+  width: 1.2mm;
+  height: 1.2mm;
+  border-radius: 50%;
+  background: var(--fg-accent);
+}
+
+.rb-entry-link {
+  margin-top: 0.8mm;
+  font-size: 0.9em;
+  color: var(--fg-accent);
+}
+
+.rb-entries--compact .rb-entry {
+  padding-bottom: calc(var(--rb-space) * 2.2mm);
+}
+
+.rb-entries--compact .rb-entry-meta {
+  margin-top: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Skills                                                              */
+/* ------------------------------------------------------------------ */
+
+.rb-skills {
+  display: grid;
+  column-gap: 5mm;
+  row-gap: calc(var(--rb-space) * 2mm);
+}
+
+.rb-skill {
+  min-width: 0;
+}
+
+.rb-skill--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3mm;
+}
+
+.rb-skills--bullet .rb-skill--plain {
+  position: relative;
+  padding-left: 3.6mm;
+}
+
+.rb-skills--bullet .rb-skill--plain::before {
+  content: '';
+  position: absolute;
+  left: 0.4mm;
+  top: 0.62em;
+  width: 1.3mm;
+  height: 1.3mm;
+  border-radius: 50%;
+  background: var(--fg-accent);
+}
+
+.rb-skill-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 2mm;
+  margin-bottom: 1mm;
+}
+
+.rb-skill-note,
+.rb-skill-level {
+  color: var(--fg-muted);
+  font-size: 0.9em;
+}
+
+.rb-skill-level {
+  font-style: italic;
+  text-align: right;
+}
+
+.rb-bar {
+  display: block;
+  height: 1.3mm;
+  border-radius: 1mm;
+  background: var(--fg-soft);
+  overflow: hidden;
+}
+
+.rb-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fg-accent);
+}
+
+.rb-dots {
+  display: inline-flex;
+  gap: 1mm;
+  flex: none;
+}
+
+.rb-dot {
+  width: 2.1mm;
+  height: 2.1mm;
+  border-radius: 50%;
+  border: 0.75pt solid var(--fg-accent);
+}
+
+.rb-dot.is-on {
+  background: var(--fg-accent);
+}
+
+.rb-skills--tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6mm;
+}
+
+.rb-tag,
+.rb-badge {
+  display: inline-block;
+  padding: 0.7mm 2.4mm;
+  border-radius: 1mm;
+  background: var(--fg-soft);
+  font-size: 0.9em;
+  line-height: 1.35;
+}
+
+/* ------------------------------------------------------------------ */
+/* Badges, labels, dividers, icons                                     */
+/* ------------------------------------------------------------------ */
+
+.rb-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6mm;
+}
+
+.rb-badges--filled .rb-badge {
+  background: var(--fg-accent);
+  color: var(--fg-contrast);
+}
+
+.rb-badges--outline .rb-badge {
+  background: transparent;
+  border: 0.75pt solid var(--fg-accent);
+  color: var(--fg-accent);
+}
+
+.rb-badges--outline .rb-badge,
+.rb-badges--filled .rb-badge,
+.rb-badges--soft .rb-badge {
+  border-radius: 99px;
+  padding-inline: 2.8mm;
+}
+
+.rb-label-wrap {
+  display: flex;
+}
+
+.rb-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.6mm;
+}
+
+.rb-label svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.rb-label--eyebrow {
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--fg-accent);
+}
+
+.rb-label--pill {
+  padding: 0.8mm 3mm;
+  border-radius: 99px;
+  background: var(--fg-accent);
+  color: var(--fg-contrast);
+  font-size: 0.88em;
+  font-weight: 600;
+}
+
+.rb-label-heading .rb-section-head {
+  margin-bottom: 0;
+}
+
+.rb-divider-wrap {
+  display: flex;
+}
+
+.rb-divider {
+  margin: 0;
+  height: 0;
+  border: 0;
+  border-top-style: solid;
+  border-top-color: var(--fg-rule);
+}
+
+.rb-divider--dashed {
+  border-top-style: dashed;
+}
+.rb-divider--dotted {
+  border-top-style: dotted;
+}
+.rb-divider--double {
+  border-top-style: double;
+}
+.rb-divider--accent {
+  border-top-color: var(--fg-accent);
+}
+
+.rb-icon-wrap {
+  display: flex;
+}
+
+.rb-icon {
+  display: grid;
+  place-items: center;
+}
+
+.rb-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.rb-icon--accent {
+  color: var(--fg-accent);
+}
+.rb-icon--text {
+  color: var(--fg);
+}
+.rb-icon--muted {
+  color: var(--fg-muted);
+}
+
+.rb-icon--framed {
+  border-radius: 50%;
+  padding: 22%;
+  background: var(--fg-accent);
+  color: var(--fg-contrast);
+}
+
+.rb-spacer {
+  width: 100%;
+}

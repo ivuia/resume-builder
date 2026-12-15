@@ -1,0 +1,265 @@
+/* ==================================================================
+   Editorial Timeline
+   Dark sidebar (photo, about, contact, skills) + light main column
+   (name, title, timeline). Headings: geometric bold sans, title case,
+   icon without a frame. Timeline: one capped bar per event.
+   ================================================================== */
+
+.tpl-editorial .et-layout {
+  display: grid;
+  grid-template-columns: 37% minmax(0, 1fr);
+  height: 100%;
+}
+
+.tpl-editorial .et-sidebar,
+.tpl-editorial .et-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tpl-editorial .et-sidebar > .rb-region,
+.tpl-editorial .et-main > .rb-region {
+  flex: 1;
+}
+
+/* ---------- Section headers (both columns) ---------- */
+
+.tpl-editorial .rb-section-head {
+  gap: 2.8mm;
+  margin-bottom: calc(var(--rb-space) * 3.2mm);
+}
+
+.tpl-editorial .rb-section-icon {
+  width: 5.2mm;
+  height: 5.2mm;
+  background: none;
+  border-radius: 0;
+  color: var(--fg-muted);
+}
+
+.tpl-editorial .rb-section-icon svg {
+  width: 5.2mm;
+  height: 5.2mm;
+  stroke-width: 2;
+}
+
+.tpl-editorial .rb-section-title {
+  font-size: 1.6em;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1;
+  padding-top: 0.12em; /* optical alignment with the icon */
+}
+
+.tpl-editorial .rb-section-rule {
+  display: none;
+}
+
+/* ---------- Sidebar ---------- */
+
+.tpl-editorial .et-sidebar {
+  background: var(--rb-panel);
+  padding: calc(var(--rb-space) * 10mm) calc(var(--rb-space) * 7mm) calc(var(--rb-space) * 10mm) calc(var(--rb-space) * 8mm);
+}
+
+.tpl-editorial .et-sidebar .rb-region {
+  gap: calc(var(--rb-space) * 6.5mm);
+}
+
+.tpl-editorial .et-sidebar .rb-section-icon {
+  color: var(--fg);
+}
+
+.tpl-editorial .et-sidebar .rb-section-title {
+  font-size: 1.5em;
+}
+
+.tpl-editorial .et-sidebar .rb-photo-wrap {
+  padding-bottom: calc(var(--rb-space) * 2mm);
+}
+
+.tpl-editorial .et-sidebar .rb-photo--ring {
+  border: 1.9mm solid var(--rb-panel-text);
+  box-shadow: none;
+}
+
+/* Paragraphs line up with the header title, past the icon. */
+.tpl-editorial .et-sidebar .rb-summary .rb-text,
+.tpl-editorial .et-sidebar .rb-section > .rb-text {
+  padding-left: 8mm;
+  font-size: 0.92em;
+  line-height: 1.42;
+}
+
+.tpl-editorial .et-sidebar .rb-contact-list {
+  gap: calc(var(--rb-space) * 3.2mm);
+}
+
+.tpl-editorial .et-sidebar .rb-contact-item {
+  gap: 3.6mm;
+}
+
+.tpl-editorial .et-sidebar .rb-contact-icon {
+  width: 4.4mm;
+  height: 4.4mm;
+  border: 0;
+  color: var(--fg);
+}
+
+.tpl-editorial .et-sidebar .rb-contact-icon svg {
+  width: 4mm;
+  height: 4mm;
+  stroke-width: 2.2;
+}
+
+.tpl-editorial .et-sidebar .rb-contact-value {
+  font-size: 0.92em;
+}
+
+.tpl-editorial .et-sidebar .rb-skills {
+  padding-left: 3mm;
+  row-gap: calc(var(--rb-space) * 1.6mm);
+  font-size: 0.95em;
+}
+
+/* "English (Fluent)" */
+.tpl-editorial .rb-skill--plain .rb-skill-note {
+  color: inherit;
+  font-size: 1em;
+}
+
+.tpl-editorial .rb-skill--plain .rb-skill-note::before {
+  content: '(';
+}
+
+.tpl-editorial .rb-skill--plain .rb-skill-note::after {
+  content: ')';
+}
+
+/* Name / title placed in the sidebar (if the user moves them there). */
+.tpl-editorial .et-sidebar .rb-name {
+  --name-scale: 0.8;
+}
+
+/* ---------- Main column ---------- */
+
+.tpl-editorial .et-main {
+  padding: calc(var(--rb-space) * 11mm) calc(var(--rb-space) * 11mm) calc(var(--rb-space) * 10mm) calc(var(--rb-space) * 9mm);
+}
+
+.tpl-editorial .et-main .rb-region {
+  gap: calc(var(--rb-space) * 7mm);
+}
+
+.tpl-editorial .et-main .rb-name {
+  --name-scale: 1.14;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1;
+}
+
+.tpl-editorial .et-main .rb-block--name + .rb-block--headline {
+  margin-top: calc(var(--rb-space) * -4.6mm);
+}
+
+.tpl-editorial .et-main .rb-headline {
+  font-size: 1.5em;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--fg-muted);
+}
+
+.tpl-editorial .et-main .rb-headline.rb-upper {
+  font-size: 1.1em;
+  letter-spacing: 0.16em;
+}
+
+.tpl-editorial .et-main .rb-block--headline {
+  padding-bottom: calc(var(--rb-space) * 1mm);
+}
+
+/* ---------- Timeline ---------- */
+
+.tpl-editorial .rb-entries {
+  --rail-w: 5.2mm; /* same as the section icon, so the bar sits under it */
+  --marker: 1.9mm;
+  --marker-top: calc(0.8em - var(--marker) / 2);
+  --date-w: 19.5mm;
+}
+
+.tpl-editorial .rb-entries--timeline .rb-entry {
+  column-gap: 3mm;
+}
+
+.tpl-editorial .rb-entry {
+  --entry-gap: calc(var(--rb-space) * 5mm);
+}
+
+.tpl-editorial .rb-entry:last-child {
+  --entry-gap: 0mm;
+}
+
+.tpl-editorial .rb-entry-rail::before {
+  border-left: 1.2pt solid var(--fg-accent);
+}
+
+.tpl-editorial .rb-entry-date {
+  font-family: var(--rb-font-heading);
+  color: var(--fg);
+}
+
+.tpl-editorial .rb-entry-date--inline {
+  font-size: 1.32em;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  margin-bottom: 0.9mm;
+}
+
+.tpl-editorial .rb-entry-title {
+  font-size: 0.98em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.25;
+}
+
+.tpl-editorial .rb-entry-meta {
+  margin-top: 0.5mm;
+  font-size: 0.9em;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tpl-editorial .rb-entry-desc {
+  margin-top: 1.4mm !important;
+}
+
+.tpl-editorial .rb-entry-bullets {
+  margin-top: 1.6mm !important;
+  gap: 1mm;
+}
+
+.tpl-editorial .rb-entry-bullets li {
+  padding-left: 4.4mm;
+}
+
+.tpl-editorial .rb-entry-bullets li::before,
+.tpl-editorial .rb-skills--bullet .rb-skill--plain::before {
+  width: 1.1mm;
+  height: 1.1mm;
+  /* Centered on the first line (half the line box minus half the dot). */
+  top: calc(var(--rb-lh) * 0.5em - 0.55mm);
+  background: var(--fg);
+}
+
+.tpl-editorial .rb-entry-bullets li::before {
+  left: 1.2mm;
+}
+
+.tpl-editorial .et-main .rb-summary .rb-text {
+  color: var(--fg-muted);
+}

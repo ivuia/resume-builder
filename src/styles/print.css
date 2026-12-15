@@ -1,0 +1,59 @@
+/* ==================================================================
+   Print / PDF export.
+   The exporter mounts the document in #rb-print-root and adds
+   body.rb-printing; everything else is hidden while printing.
+   Each .rb-page has the exact paper size and is followed by a page
+   break, so pages are never split or cut by the browser.
+   ================================================================== */
+
+#rb-print-root {
+  position: absolute;
+  left: -100000px;
+  top: 0;
+}
+
+@media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body.rb-printing > *:not(#rb-print-root) {
+    display: none !important;
+  }
+
+  body.rb-printing #rb-print-root {
+    position: static;
+  }
+
+  .rb-mode-print .rb-document {
+    display: block;
+  }
+
+  .rb-mode-print .rb-page-frame {
+    margin: 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .rb-mode-print .rb-page {
+    box-shadow: none;
+    overflow: hidden;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .rb-mode-print .rb-page-frame:last-child .rb-page {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+}
