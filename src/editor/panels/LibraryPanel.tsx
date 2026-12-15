@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { LIBRARY, LIBRARY_CATEGORIES } from '../../blocks/library';
+import type { LibraryItem } from '../../blocks/library';
 import { getTemplate } from '../../templates/registry';
+import { useLibraryDrag } from '../dnd';
 import { actions, useEditor } from '../store';
 
 export function LibraryPanel() {
@@ -19,15 +21,14 @@ export function LibraryPanel() {
         <Search size={14} />
         <input placeholder="Buscar componente" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar componente" />
       </label>
-      <p className="library-target">
-        {target ? (
-          <>
-            Adicionando em <strong>{target}</strong>
-          </>
-        ) : (
-          'Cada componente vai para a área indicada pelo template. Clique em uma área da página para escolher outra.'
-        )}
-      </p>
+      {target && (
+        <p className="library-target">
+          Adicionando em <strong>{target}</strong>
+          <button type="button" className="link-btn" onClick={() => useEditor.getState().setActiveRegion(null)}>
+            limpar
+          </button>
+        </p>
+      )}
       {LIBRARY_CATEGORIES.map((cat) => {
         const list = items.filter((i) => i.category === cat.id);
         if (!list.length) return null;
@@ -36,15 +37,29 @@ export function LibraryPanel() {
             <h4 className="library-group-title">{cat.label}</h4>
             <div className="library-grid">
               {list.map((item) => (
-                <button key={item.id} type="button" className="library-item" onClick={() => actions.addFromLibrary(item)} title={item.description}>
-                  <item.icon size={18} strokeWidth={1.6} />
-                  <span>{item.label}</span>
-                </button>
+                <LibraryButton key={item.id} item={item} />
               ))}
             </div>
           </section>
         );
       })}
     </div>
+  );
+}
+
+function LibraryButton({ item }: { item: LibraryItem }) {
+  const drag = useLibraryDrag(item.id);
+  return (
+    <button
+      ref={drag.ref}
+      {...drag.props}
+      type="button"
+      className={'library-item' + (drag.isDragging ? ' is-dragging' : '')}
+      onClick={() => actions.addFromLibrary(item)}
+      title={`${item.description} — clique para adicionar ou arraste para a página`}
+    >
+      <item.icon size={18} strokeWidth={1.6} />
+      <span>{item.label}</span>
+    </button>
   );
 }

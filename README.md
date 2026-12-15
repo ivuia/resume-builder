@@ -13,12 +13,15 @@ Editor visual de currículos, open-source e 100% client-side. Combine templates 
 | Projetos | Criar do zero ou a partir de um template com exemplo, abrir, renomear, duplicar, excluir |
 | Templates | Editorial Timeline e Swiss Minimal; a troca mantém o conteúdo, reorganiza o layout e pode ser desfeita |
 | Componentes | 28 itens na biblioteca (informações pessoais, contato, profissional, habilidades, elementos visuais) |
-| Edição | Seleção no canvas, painel de propriedades, duplicar, remover, mover entre áreas e páginas |
-| Drag and drop | Painel **Estrutura** (blocos entre áreas e páginas) e listas de itens (experiências, habilidades, links) |
-| Estilo | Paletas, 7 cores, fontes de título e texto, tamanho, altura de linha e espaçamento |
-| Páginas | Várias páginas A4 ou Carta, aviso de conteúdo excedente e botão para mover o excedente para a próxima página |
+| Edição | Seleção no canvas; propriedades em três abas (**Conteúdo**, **Estilo**, **Layout**), sempre na ordem título → conteúdo → detalhes |
+| Layout livre | Por componente: espaço acima/abaixo, recuos, deslocamento livre (também com Shift + setas), tamanho do texto e ocultar sem apagar |
+| Drag and drop | Direto na página (reordenar, mover entre áreas e páginas), da biblioteca para a página, no painel **Estrutura** e nas listas de itens |
+| Idioma | Português, English e Español: títulos de seção, níveis, “atual” e o `lang` do documento; o texto escrito por você não muda |
+| Estilo | Paletas, 7 cores, fontes de título e texto, tamanho, altura de linha e espaçamento; **Preencher página** ajusta texto e espaçamento para ocupar o espaço livre sem cortar nada |
+| Páginas | Várias páginas A4 ou Carta, lado a lado quando há espaço; aviso de excedente com “Ajustar para caber” ou “Mover excedente para a próxima página” |
+| Interface | Zoom com “ajustar à largura”, painéis laterais recolhíveis |
 | Histórico | Desfazer e refazer (Ctrl+Z / Ctrl+Shift+Z), com digitação agrupada em um único passo |
-| Exportação | PDF pela impressão do navegador; arquivo de projeto `.json` com as imagens embutidas |
+| Exportação | PDF, PNG (≈288 dpi, uma imagem por página), HTML autônomo, texto simples para ATS, Markdown, [JSON Resume](https://jsonresume.org/schema) e arquivo de projeto `.json` com as imagens embutidas |
 
 ### Atalhos
 
@@ -29,6 +32,7 @@ Editor visual de currículos, open-source e 100% client-side. Combine templates 
 | Ctrl/⌘ + D | Duplicar o componente selecionado |
 | Delete / Backspace | Remover o componente selecionado |
 | Alt + ↑ / ↓ | Mover o componente na área |
+| Shift + setas | Deslocar o componente 0,5 mm (com Ctrl/⌘: 2 mm) |
 | Ctrl/⌘ + P | Exportar PDF |
 | Esc | Limpar a seleção |
 
@@ -63,7 +67,8 @@ src/
 ├── templates/     Templates (um diretório cada) e registro
 ├── engine/        Renderizador, mapeamento de regiões e variáveis de tema
 ├── editor/        Store (Zustand), canvas, painéis, inspector, campos de formulário
-├── export/        Exportadores plugáveis (PDF via impressão)
+├── export/        Exportadores plugáveis (PDF, PNG, HTML, texto, Markdown, JSON Resume, projeto)
+├── i18n/          Textos do documento por idioma e tradução de títulos padrão
 ├── persistence/   IndexedDB: projetos, imagens, arquivo de projeto JSON
 ├── pages/         Tela de projetos
 └── styles/        CSS da aplicação, do documento, dos blocos e de impressão
@@ -75,19 +80,22 @@ Separação de responsabilidades:
 | --- | --- | --- |
 | Dados do documento | `core/schema.ts` | `profile`, `blocks`, `pages`, `theme`, `page`, mais `schemaVersion` |
 | Configuração de template | `templates/*/index.tsx` | Regiões, tema padrão, mapeamento papel → região, layout da página |
-| Definição de componentes | `blocks/*.tsx` | Dados padrão, props, `Render` e `Inspector` de cada componente |
+| Definição de componentes | `blocks/*.tsx` | Dados padrão, props, `Render`, editores `Content` e `Style`, e `toMarkdown` de cada componente |
 | Lógica de renderização | `engine/DocumentRenderer.tsx` | Transforma o documento em páginas; único ponto que gera o markup |
 | Estilo | `styles/`, CSS de cada template | Unidades físicas (mm/pt) e variáveis CSS do tema |
-| Exportação | `export/` | Interface `DocumentExporter`; a atual usa a impressão do navegador |
+| Exportação | `export/` | Interface `DocumentExporter`; cada formato é um módulo registrado em `export/index.ts` |
 
 ### Modelo de dados
 
 ```ts
 ResumeDocument {
-  schemaVersion: 1
+  schemaVersion: 2
   templateId: 'editorial-timeline'
+  locale: 'pt-BR' | 'en' | 'es'
   profile: { name, title, summary, photoAssetId, email, phone, location, website, links[] }
-  blocks:  { [id]: { id, type, data, props } }   // conteúdo (data) e apresentação (props)
+  blocks:  { [id]: { id, type, preset?, data, props, layout? } }
+           // conteúdo (data), apresentação (props), item de origem na biblioteca (preset)
+           // e ajustes livres em mm (layout: margens, recuos, deslocamento, escala do texto, oculto)
   pages:   [{ id, regions: { sidebar: [blockId…], main: [blockId…] } }]
   theme:   { colors, fonts, fontScale, spacing, lineHeight }
   page:    { format: 'A4' | 'Letter' }
@@ -114,13 +122,26 @@ O editor, a exportação e a persistência não mudam. Previstos: Classic Profes
 
 ### Como adicionar um componente
 
-1. Crie um `BlockDefinition` (tipo, papel, `createData`, `defaultProps`, `Render`, `Inspector`).
+1. Crie um `BlockDefinition` (tipo, papel, `createData`, `defaultProps`, `Render`, `Content`, `Style` e, para as exportações em texto, `toMarkdown`). A aba **Layout** é comum a todos os componentes.
 2. Registre-o em `src/blocks/registry.ts`.
 3. Exponha-o (e suas variações) na biblioteca em `src/blocks/library.ts`.
 
 Os componentes usam apenas as variáveis de tom (`--fg`, `--fg-muted`, `--fg-accent`, `--fg-rule`, `--fg-soft`, `--fg-contrast`), então funcionam em regiões claras e escuras de qualquer template. Um mesmo componente genérico atende vários itens da biblioteca: `entries` serve para Experiência, Formação, Projetos, Certificações, Conquistas e Linha do tempo, e `skills` serve para Lista, Barras, Etiquetas, Idiomas e Indicadores de proficiência.
 
-## Exportação em PDF
+## Exportação
+
+Todos os formatos são gerados no navegador, a partir do mesmo renderizador:
+
+| Formato | Como |
+| --- | --- |
+| PDF | Impressão do navegador (detalhes abaixo); texto selecionável |
+| PNG | Cada página é serializada em um SVG `<foreignObject>` com CSS, fontes e fotos embutidos e desenhada em um canvas em 3× |
+| HTML | Arquivo único com CSS, fontes e fotos embutidos; abre offline e imprime no tamanho certo |
+| Texto (ATS) e Markdown | `toMarkdown` de cada bloco visível, em ordem de leitura: nome, contato, resumo, seções principais, seções laterais |
+| JSON Resume | Mapeado pelo `preset` de cada bloco: experiência → `work`, formação → `education`, idiomas → `languages` etc. |
+| Projeto | `.json` completo e reimportável |
+
+### PDF
 
 O exportador monta o documento em um contêiner isolado, aguarda imagens e fontes e abre a janela de impressão. Escolha **Salvar como PDF**. O CSS de impressão:
 

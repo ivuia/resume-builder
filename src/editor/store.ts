@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import type { LibraryItem } from '../blocks/library';
 import { blockRole } from '../blocks/registry';
-import type { Block, ID, Profile, ResumeDocument, Theme } from '../core/schema';
+import type { Block, BlockLayout, ID, Profile, ResumeDocument, Theme } from '../core/schema';
+import { translateDocument, type Locale } from '../i18n/document';
 import { createId } from '../core/ids';
 import type { RegionRef } from '../engine/DocumentRenderer';
 import { instantiate } from '../engine/instantiate';
@@ -15,6 +16,7 @@ import { getTemplate } from '../templates/registry';
  */
 
 const HISTORY_LIMIT = 150;
+const clampZoom = (z: number) => Math.min(2, Math.max(0.3, Math.round(z * 100) / 100));
 const COALESCE_MS = 1200;
 
 export type LeftTab = 'library' | 'outline' | 'templates' | 'theme';
@@ -31,7 +33,11 @@ interface EditorState {
   activeRegion: RegionRef | null;
   overflow: Record<ID, Record<string, ID[]>>;
   zoom: number;
+  /** 'fit' keeps the page filling the canvas as the window and panels change. */
+  zoomMode: 'fit' | 'manual';
   leftTab: LeftTab;
+  leftCollapsed: boolean;
+  rightCollapsed: boolean;
 
   load: (doc: ResumeDocument) => void;
   unload: () => void;
@@ -42,8 +48,12 @@ interface EditorState {
   /** Selecting a block clears the explicit insertion target. */
   select: (blockId: ID | null) => void;
   setActiveRegion: (at: RegionRef | null) => void;
+  /** Manual zoom (switches off automatic fitting). */
   setZoom: (zoom: number) => void;
+  setFitZoom: (zoom: number) => void;
   setLeftTab: (tab: LeftTab) => void;
+  /** Rail click: opens the tool's panel, or closes it when it is already open. */
+  toggleTool: (tab: LeftTab) => void;
   reportOverflow: (pageId: ID, overflow: Record<string, ID[]>) => void;
 }
 
@@ -57,10 +67,25 @@ export const useEditor = create<EditorState>()((set, get) => ({
   activeRegion: null,
   overflow: {},
   zoom: 1,
+  zoomMode: 'fit',
   leftTab: 'library',
+  leftCollapsed: true,
+  rightCollapsed: false,
 
   load: (doc) =>
-    set({ doc, past: [], future: [], lastKey: null, selectedBlockId: null, activeRegion: null, overflow: {} }),
+    set({
+      doc,
+      past: [],
+      future: [],
+      lastKey: null,
+      selectedBlockId: null,
+      activeRegion: null,
+      overflow: {},
+      zoomMode: 'fit',
+      // The tool panel opens by itself only when there is little on the page yet.
+      leftCollapsed: Object.keys(doc.blocks).length > 3,
+      leftTab: 'library',
+    }),
   unload: () => set({ doc: null, past: [], future: [], selectedBlockId: null, activeRegion: null, overflow: {} }),
 
   commit: (mutate, key) => {
@@ -97,8 +122,11 @@ export const useEditor = create<EditorState>()((set, get) => ({
 
   select: (blockId) => set(blockId ? { selectedBlockId: blockId, activeRegion: null } : { selectedBlockId: null }),
   setActiveRegion: (at) => set({ activeRegion: at, selectedBlockId: null }),
-  setZoom: (zoom) => set({ zoom: Math.min(2, Math.max(0.3, Math.round(zoom * 100) / 100)) }),
-  setLeftTab: (leftTab) => set({ leftTab }),
+  setZoom: (zoom) => set({ zoom: clampZoom(zoom), zoomMode: 'manual' }),
+  setFitZoom: (zoom) => set({ zoom: clampZoom(zoom), zoomMode: 'fit' }),
+  setLeftTab: (leftTab) => set({ leftTab, leftCollapsed: false }),
+  toggleTool: (tab) =>
+    set((s) => (s.leftTab === tab && !s.leftCollapsed ? { leftCollapsed: true } : { leftTab: tab, leftCollapsed: false })),
   reportOverflow: (pageId, overflow) =>
     set((s) => {
       const next = { ...s.overflow };
@@ -141,6 +169,41 @@ export const actions = {
     }, key && `block:${id}:data:${key}`);
   },
 
+  /** Free per-block fine-tuning (spacing, indent, nudge, text size, visibility). */
+  updateBlockLayout(id: ID, patch: Partial<BlockLayout>, key?: string) {
+    commit((d) => {
+      const b = d.blocks[id];
+      if (!b) return;
+      const next: BlockLayout = { ...b.layout, ...patch };
+      // Drop neutral values so documents stay small and readable.
+      for (const k of Object.keys(next) as (keyof BlockLayout)[]) {
+        const v = next[k];
+        if (v === undefined || v === 0 || v === false || (k === 'fontScale' && v === 1)) delete next[k];
+      }
+      if (Object.keys(next).length) b.layout = next;
+      else delete b.layout;
+    }, key && `block:${id}:layout:${key}`);
+  },
+
+  resetBlockLayout(id: ID) {
+    commit((d) => {
+      const b = d.blocks[id];
+      if (b) delete b.layout;
+    });
+  },
+
+  /** Changes the resume language, translating every text the app generated. */
+  setLocale(locale: Locale) {
+    commit((d) => translateDocument(d, locale));
+  },
+
+  /** Applies a theme in one undo step (used by "fill page"). */
+  setTheme(theme: Theme) {
+    commit((d) => {
+      d.theme = structuredClone(theme);
+    });
+  },
+
   updateBlockProps(id: ID, patch: Record<string, unknown>, key?: string) {
     commit((d) => {
       const b = d.blocks[id];
@@ -153,7 +216,7 @@ export const actions = {
     const { doc, activeRegion, selectedBlockId } = useEditor.getState();
     if (!doc) return;
     const template = getTemplate(doc.templateId);
-    const block = instantiate(item, template);
+    const block = instantiate(item, template, doc.locale);
 
     // Target: an explicit region chosen by the user, otherwise the region the
     // template assigns to the block's role, on the page of the selected block.

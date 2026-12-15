@@ -57,3 +57,11 @@
     -webkit-print-color-adjust: exact !important;
   }
 }
+
+/* Offscreen copy used by the PNG and HTML exporters. */
+.rb-export-root {
+  position: absolute;
+  left: -100000px;
+  top: 0;
+  pointer-events: none;
+}

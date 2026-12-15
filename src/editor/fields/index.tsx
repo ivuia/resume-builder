@@ -19,6 +19,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { restrictToVerticalAxis } from './modifiers';
 import { ChevronDown, ChevronRight, Copy, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { ICON_NAMES, Icon } from '../../ui/icons';
+import { SlidingPill } from '../../ui/motion';
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -30,11 +31,34 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-export function FieldGroup({ title, children }: { title: string; children: ReactNode }) {
+/** Open/closed state of each section title, kept across selections for the session. */
+const groupState = new Map<string, boolean>();
+
+/** A collapsible inspector section. Its open state is remembered by title. */
+export function FieldGroup({ title, children, defaultOpen = true }: { title: string; children: ReactNode; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(() => groupState.get(title) ?? defaultOpen);
+  const bodyId = useId();
   return (
-    <section className="field-group">
-      <h4 className="field-group-title">{title}</h4>
-      <div className="field-group-body">{children}</div>
+    <section className={'field-group' + (open ? ' is-open' : '')}>
+      <h4 className="field-group-title">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onClick={() => {
+            groupState.set(title, !open);
+            setOpen(!open);
+          }}
+        >
+          <span>{title}</span>
+          <ChevronDown size={14} className="field-group-chevron" />
+        </button>
+      </h4>
+      <div className="t-acc-panel" id={bodyId} inert={!open}>
+        <div className="t-acc-panel-inner">
+          <div className="field-group-body">{children}</div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -144,6 +168,7 @@ export function Segmented<T extends string>({
     <div className="field">
       <span className="field-label">{label}</span>
       <div className="segmented" role="radiogroup" aria-label={label}>
+        <SlidingPill />
         {options.map((o) => (
           <button
             key={o.value}
@@ -163,9 +188,18 @@ export function Segmented<T extends string>({
 }
 
 export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  // The bounce only plays after a real interaction, never on mount.
+  const [touched, setTouched] = useState(false);
   return (
-    <label className="toggle">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className={'toggle' + (touched ? ' is-init' : '')}>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => {
+          setTouched(true);
+          onChange(e.target.checked);
+        }}
+      />
       <span className="toggle-track" aria-hidden="true">
         <span className="toggle-thumb" />
       </span>
@@ -191,20 +225,23 @@ export function Range({
   onChange: (v: number) => void;
   format?: (v: number) => string;
 }) {
+  const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
   return (
-    <Field label={label}>
-      <div className="range">
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
-        />
+    <label className="field range">
+      <span className="range-head">
+        <span className="field-label">{label}</span>
         <output>{format ? format(value) : value}</output>
-      </div>
-    </Field>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        style={{ '--p': `${Math.max(0, Math.min(100, pct))}%` } as React.CSSProperties}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </label>
   );
 }
 
@@ -363,7 +400,7 @@ function SortableRow({
   return (
     <div
       ref={setNodeRef}
-      className={'sortable-row' + (isDragging ? ' is-dragging' : '')}
+      className={'sortable-row' + (open ? ' is-open' : '') + (isDragging ? ' is-dragging' : '')}
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
       <div className="sortable-row-head">
@@ -378,7 +415,7 @@ function SortableRow({
           <GripVertical size={14} />
         </button>
         <button type="button" className="sortable-row-title" onClick={onToggle} aria-expanded={open}>
-          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          <ChevronRight size={14} className="sortable-row-chevron" />
           <span>{title}</span>
         </button>
         <button type="button" className="icon-btn" onClick={onDuplicate} title="Duplicar" aria-label="Duplicar">
@@ -388,7 +425,11 @@ function SortableRow({
           <Trash2 size={14} />
         </button>
       </div>
-      {open && <div className="sortable-row-body">{children}</div>}
+      <div className="t-acc-panel" inert={!open}>
+        <div className="t-acc-panel-inner">
+          <div className="sortable-row-body">{children}</div>
+        </div>
+      </div>
     </div>
   );
 }

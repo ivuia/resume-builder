@@ -1,3 +1,4 @@
+import { FileDown } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { DocumentRenderer } from '../engine/DocumentRenderer';
@@ -16,7 +17,9 @@ import type { DocumentExporter } from './types';
 export const printExporter: DocumentExporter = {
   id: 'print',
   label: 'PDF',
-  description: 'Abre a janela de impressão do navegador. Escolha “Salvar como PDF”.',
+  description: 'Pela janela de impressão: escolha “Salvar como PDF”. Texto selecionável.',
+  icon: FileDown,
+  group: 'document',
   async export(doc) {
     await preloadAssets(doc);
 

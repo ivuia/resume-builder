@@ -1,18 +1,38 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Download, FilePlus2, FileText, FileUp, MoreHorizontal, Pencil, Sparkles, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Copy, Download, FilePlus2, Languages, MoreHorizontal, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import { createBlankDocument, createSampleDocument } from '../core/factory';
 import type { ResumeDocument } from '../core/schema';
-import { downloadBlob, exportProjectFile, importProjectFile, safeFilename } from '../persistence/projectFile';
+import { DEFAULT_LOCALE, LOCALES, type Locale } from '../i18n/document';
+import { downloadBlob, exportProjectFile, safeFilename } from '../persistence/projectFile';
 import { deleteProject, duplicateProject, loadAllProjects, renameProject, saveProject } from '../persistence/projects';
 import { navigate } from '../router';
 import { TEMPLATES, getTemplate } from '../templates/registry';
 import { DocumentThumbnail } from '../ui/DocumentThumbnail';
-import { Logo } from '../ui/Logo';
+import { ThemeToggle } from '../ui/ThemeToggle';
+import { GithubIcon } from '../ui/GithubIcon';
+import { confirmDialog } from '../ui/ConfirmDialog';
+import { toast } from '@/components/ui/notchset/toast';
+import { SkeletonRoot, SkeletonSlot } from '@/components/ui/notchset/skeleton';
+import { useDelayed } from '../ui/useDelayed';
+import { SlidingPill, usePresence } from '../ui/motion';
+
+const REPO_URL = 'https://github.com/ivuia/resume-builder';
+const LOCALE_KEY = 'rb:new-doc-locale';
+
+function initialLocale(): Locale {
+  const saved = localStorage.getItem(LOCALE_KEY);
+  return LOCALES.some((l) => l.id === saved) ? (saved as Locale) : DEFAULT_LOCALE;
+}
 
 export function ProjectsPage() {
   const [projects, setProjects] = useState<ResumeDocument[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+
+  const setLocale = (l: Locale) => {
+    localStorage.setItem(LOCALE_KEY, l);
+    setLocaleState(l);
+  };
 
   const refresh = () =>
     loadAllProjects()
@@ -32,33 +52,57 @@ export function ProjectsPage() {
     navigate({ name: 'editor', id: doc.id });
   };
 
-  const samples = useMemo(() => TEMPLATES.map((t) => createSampleDocument(t.id)), []);
+  // Template previews use the sample content in the chosen language.
+  const samples = useMemo(() => TEMPLATES.map((t) => createSampleDocument(t.id, locale)), [locale]);
+  const first = TEMPLATES[0]!;
+  const hasProjects = !!projects && projects.length > 0;
+  // IndexedDB usually answers in a few ms: only show placeholders if it doesn't.
+  const slowLoad = useDelayed(projects === null, 300);
+
+  const projectsSection = (
+    <section className="home-section" aria-labelledby="projects-title">
+      <div className="home-section-head">
+        <div>
+          <h2 id="projects-title">Seus projetos</h2>
+          <p>Salvos só neste navegador. Exporte o arquivo de projeto para ter um backup.</p>
+        </div>
+      </div>
+      {projects === null ? (
+        <div className="project-grid" aria-busy="true" aria-label="Carregando projetos">
+          {[0, 1, 2].map((i) => (
+            <SkeletonRoot key={i} loading className="project-card project-card--skeleton">
+              <SkeletonSlot height={196} bar={180} width="62%">{null}</SkeletonSlot>
+              <div className="project-card-body">
+                <SkeletonSlot height={20} bar={12} width="70%">{null}</SkeletonSlot>
+                <SkeletonSlot height={18} bar={10} width="48%">{null}</SkeletonSlot>
+              </div>
+            </SkeletonRoot>
+          ))}
+        </div>
+      ) : (
+        <div className="project-grid">
+          {projects.map((p) => (
+            <ProjectCard key={p.id} doc={p} onChange={refresh} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
 
   return (
     <div className="home">
       <header className="home-header">
-        <Logo />
+        <a className="home-brand" href="#/" aria-label="Resume Builder — início">
+          <span className="brand-mark" aria-hidden="true">
+            <BrandGlyph />
+          </span>
+          <span className="home-brand-name">Resume Builder</span>
+        </a>
         <div className="home-header-actions">
-          <button type="button" className="btn btn-secondary" onClick={() => fileInput.current?.click()}>
-            <FileUp size={16} /> Importar projeto
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (!file) return;
-              try {
-                const doc = await importProjectFile(file);
-                navigate({ name: 'editor', id: doc.id });
-              } catch (err) {
-                setError((err as Error).message);
-              }
-            }}
-          />
+          <ThemeToggle />
+          <a className="icon-btn" href={REPO_URL} target="_blank" rel="noreferrer noopener" title="Código-fonte no GitHub" aria-label="Código-fonte no GitHub">
+            <GithubIcon />
+          </a>
         </div>
       </header>
 
@@ -72,37 +116,52 @@ export function ProjectsPage() {
           </div>
         )}
 
-        <section className="home-section">
+        {(hasProjects || slowLoad) && projectsSection}
+
+        <section className="home-section" aria-labelledby="templates-title">
           <div className="home-section-head">
-            <h2>Novo currículo</h2>
-            <p>Escolha um template. Você pode trocar de template a qualquer momento sem perder o conteúdo.</p>
+            <div>
+              <h2 id="templates-title">Comece por um template</h2>
+              <p>Dá para trocar de template a qualquer momento sem perder o conteúdo.</p>
+            </div>
+            <div className="locale-picker" role="radiogroup" aria-label="Idioma do novo currículo">
+              <span className="locale-picker-label">
+                <Languages size={14} /> Idioma do currículo
+              </span>
+              <div className="segmented">
+                <SlidingPill />
+                {LOCALES.map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={locale === l.id}
+                    className={'segmented-item' + (locale === l.id ? ' is-active' : '')}
+                    onClick={() => setLocale(l.id)}
+                    title={l.label}
+                  >
+                    {l.short}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
           <div className="template-grid">
-            <article className="template-card template-card--blank">
-              <button type="button" className="template-card-preview blank-preview" onClick={() => create(createBlankDocument(TEMPLATES[0]!.id))}>
-                <FilePlus2 size={36} strokeWidth={1.25} />
-                <span>Começar do zero</span>
-              </button>
-              <div className="template-card-body">
-                <h3>Documento em branco</h3>
-                <p>Monte o currículo adicionando componentes da biblioteca.</p>
-              </div>
-            </article>
             {samples.map((sample) => {
               const t = getTemplate(sample.templateId);
               return (
                 <article key={t.id} className="template-card">
-                  <button type="button" className="template-card-preview" onClick={() => create(createSampleDocument(t.id))} aria-label={`Criar com ${t.name}`}>
-                    <DocumentThumbnail doc={sample} width={220} />
+                  <button type="button" className="template-card-stage" onClick={() => create(createSampleDocument(t.id, locale))} aria-label={`Criar com ${t.name}`}>
+                    <DocumentThumbnail doc={sample} width={196} />
                   </button>
                   <div className="template-card-body">
                     <h3>{t.name}</h3>
                     <p>{t.description}</p>
                     <div className="template-card-actions">
-                      <button type="button" className="btn btn-primary" onClick={() => create(createSampleDocument(t.id))}>
-                        <Sparkles size={14} /> Com exemplo
+                      <button type="button" className="btn btn-primary" onClick={() => create(createSampleDocument(t.id, locale))}>
+                        Com exemplo
                       </button>
-                      <button type="button" className="btn btn-ghost" onClick={() => create(createBlankDocument(t.id))}>
+                      <button type="button" className="btn btn-ghost" onClick={() => create(createBlankDocument(t.id, locale))}>
                         Em branco
                       </button>
                     </div>
@@ -110,42 +169,72 @@ export function ProjectsPage() {
                 </article>
               );
             })}
+            <article className="template-card template-card--blank">
+              <button type="button" className="template-card-stage template-card-stage--blank" onClick={() => create(createBlankDocument(first.id, locale))}>
+                <span className="blank-sheet">
+                  <FilePlus2 size={28} strokeWidth={1.4} />
+                </span>
+              </button>
+              <div className="template-card-body">
+                <h3>Do zero</h3>
+                <p>Uma página vazia. Monte o currículo com os componentes da biblioteca.</p>
+                <div className="template-card-actions">
+                  <button type="button" className="btn btn-secondary" onClick={() => create(createBlankDocument(first.id, locale))}>
+                    Página em branco
+                  </button>
+                </div>
+              </div>
+            </article>
           </div>
+          <p className="home-note">Em breve: Classic Professional, Modern Minimal, Academic e Developer Portfolio.</p>
         </section>
 
-        <section className="home-section">
-          <div className="home-section-head">
-            <h2>Meus projetos</h2>
-            <p>Salvos apenas neste navegador. Exporte em JSON para fazer backup ou levar para outro computador.</p>
-          </div>
-          {projects === null ? (
-            <p className="muted">Carregando…</p>
-          ) : projects.length === 0 ? (
+        {projects !== null && !hasProjects && (
+          <section className="home-section">
             <div className="empty-state">
-              <FileText size={28} strokeWidth={1.25} />
-              <p>Nenhum projeto ainda. Crie um currículo acima ou importe um arquivo de projeto.</p>
+              <span className="empty-state-icon">
+                <ShieldCheck size={18} />
+              </span>
+              <div>
+                <strong>Seus currículos ficam com você.</strong>
+                <p>Eles serão salvos aqui, neste navegador, sem conta e sem servidor.</p>
+              </div>
             </div>
-          ) : (
-            <div className="project-grid">
-              {projects.map((p) => (
-                <ProjectCard key={p.id} doc={p} onChange={refresh} onError={setError} />
-              ))}
-            </div>
-          )}
-        </section>
+          </section>
+        )}
       </main>
 
       <footer className="home-footer">
-        Projeto open-source · Seus dados nunca saem do seu navegador.
+        <span className="brand-mark brand-mark--sm" aria-hidden="true">
+          <BrandGlyph />
+        </span>
+        <span>
+          Resume Builder · código aberto (MIT) · seus dados nunca saem do navegador ·{' '}
+          <a href={REPO_URL} target="_blank" rel="noreferrer noopener">
+            GitHub
+          </a>
+        </span>
       </footer>
     </div>
   );
 }
 
-function ProjectCard({ doc, onChange, onError }: { doc: ResumeDocument; onChange: () => void; onError: (m: string) => void }) {
+function BrandGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24">
+      <rect x="3" y="2" width="18" height="20" rx="2.5" fill="currentColor" opacity="0.28" />
+      <rect x="3" y="2" width="7" height="20" rx="2.5" fill="currentColor" />
+      <circle cx="15.5" cy="8" r="1.7" fill="currentColor" />
+      <circle cx="15.5" cy="14" r="1.7" fill="currentColor" />
+    </svg>
+  );
+}
+
+function ProjectCard({ doc, onChange }: { doc: ResumeDocument; onChange: () => void }) {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(doc.name);
   const [menu, setMenu] = useState(false);
+  const menuPresence = usePresence(menu, 150);
   const open = () => navigate({ name: 'editor', id: doc.id });
 
   useEffect(() => {
@@ -159,13 +248,13 @@ function ProjectCard({ doc, onChange, onError }: { doc: ResumeDocument; onChange
     setMenu(false);
     fn()
       .then(onChange)
-      .catch((e) => onError(String(e?.message ?? e)));
+      .catch((e) => toast('Não deu certo', { tone: 'warn', meta: String(e?.message ?? e) }));
   };
 
   return (
     <article className="project-card">
       <button type="button" className="project-card-preview" onClick={open} aria-label={`Abrir ${doc.name}`}>
-        <DocumentThumbnail doc={doc} width={200} />
+        <DocumentThumbnail doc={doc} width={168} />
       </button>
       <div className="project-card-body">
         {renaming ? (
@@ -181,7 +270,7 @@ function ProjectCard({ doc, onChange, onError }: { doc: ResumeDocument; onChange
         ) : (
           <h3 title={doc.name}>{doc.name}</h3>
         )}
-        <p className="muted small">
+        <p>
           {getTemplate(doc.templateId).name} · {new Date(doc.updatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
         </p>
       </div>
@@ -198,27 +287,57 @@ function ProjectCard({ doc, onChange, onError }: { doc: ResumeDocument; onChange
         >
           <MoreHorizontal size={16} />
         </button>
-        {menu && (
-          <div className="menu" role="menu" onClick={(e) => e.stopPropagation()}>
+        {menuPresence.mounted && (
+          <div className={'menu' + (menuPresence.closing ? ' is-closing' : '')} role="menu" onClick={(e) => e.stopPropagation()}>
             <button type="button" role="menuitem" onClick={() => { setMenu(false); setRenaming(true); }}>
               <Pencil size={14} /> Renomear
             </button>
-            <button type="button" role="menuitem" onClick={run(() => duplicateProject(doc.id))}>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={run(async () => {
+                await duplicateProject(doc.id);
+                toast('Projeto duplicado', { meta: doc.name });
+              })}
+            >
               <Copy size={14} /> Duplicar
             </button>
             <button
               type="button"
               role="menuitem"
-              onClick={run(async () => downloadBlob(await exportProjectFile(doc), `${safeFilename(doc.name)}.json`))}
+              onClick={run(async () => {
+                const file = `${safeFilename(doc.name)}.json`;
+                downloadBlob(await exportProjectFile(doc), file);
+                toast('Arquivo de projeto baixado', { meta: file });
+              })}
             >
-              <Download size={14} /> Exportar JSON
+              <Download size={14} /> Exportar projeto
             </button>
             <button
               type="button"
               role="menuitem"
               className="danger"
               onClick={run(async () => {
-                if (confirm(`Excluir “${doc.name}”? Esta ação não pode ser desfeita.`)) await deleteProject(doc.id);
+                const ok = await confirmDialog({
+                  kicker: 'Projeto · neste navegador',
+                  title: `Excluir “${doc.name}”?`,
+                  message: 'O projeto será apagado deste navegador. Dá para desfazer logo em seguida.',
+                  confirmLabel: 'Excluir',
+                  loadingLabel: 'Excluindo',
+                  successLabel: 'Excluído',
+                  danger: true,
+                  action: () => deleteProject(doc.id),
+                });
+                if (!ok) return;
+                toast('Projeto excluído', {
+                  meta: doc.name,
+                  duration: 8000,
+                  action: {
+                    label: 'Desfazer',
+                    onClick: () => void saveProject(doc).then(onChange),
+                    then: { title: 'Projeto restaurado', meta: doc.name },
+                  },
+                });
               })}
             >
               <Trash2 size={14} /> Excluir

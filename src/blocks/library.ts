@@ -32,6 +32,8 @@ import {
 import type { ContactField } from './contact';
 import { createEntry, type EntriesProps } from './entries';
 import type { SkillsProps } from './skills';
+import type { Block } from '../core/schema';
+import { getBlockDefinition } from './registry';
 
 /**
  * The component library shown in the editor sidebar. Each item is a preset of
@@ -58,6 +60,14 @@ export interface LibraryItem {
   blockType: string;
   data?: () => Record<string, unknown>;
   props?: Record<string, unknown>;
+}
+
+/** Name and icon shown for a block in the editor: its library preset's (e.g. "Experiência profissional"), else its type's. */
+export function blockDisplay(block: Block): { label: string; icon?: LibraryItem['icon'] } {
+  const item = block.preset ? LIBRARY.find((i) => i.id === block.preset) : undefined;
+  if (item) return { label: item.label, icon: item.icon };
+  const def = getBlockDefinition(block.type);
+  return { label: def?.label ?? block.type, icon: def?.icon };
 }
 
 export function getLibraryItem(id: string): LibraryItem {

@@ -1,7 +1,9 @@
-import { RotateCcw } from 'lucide-react';
+import { useState } from 'react';
+import { Maximize, RotateCcw } from 'lucide-react';
 import { FONT_OPTIONS } from '../../core/fonts';
 import type { ThemeColors } from '../../core/schema';
 import { ColorInput, FieldGroup, Range, Select } from '../fields';
+import { fitToPage, LIMITS, type FitResult } from '../autofit';
 import { actions, useEditor } from '../store';
 
 const COLOR_FIELDS: { key: keyof ThemeColors; label: string }[] = [
@@ -28,6 +30,7 @@ export function ThemePanel() {
   const theme = useEditor((s) => s.doc!.theme);
   return (
     <div className="theme-panel">
+      <FitToPage />
       <FieldGroup title="Paletas">
         <div className="palette-grid">
           {PALETTES.map((p) => (
@@ -78,8 +81,8 @@ export function ThemePanel() {
         <Range
           label="Tamanho do texto"
           value={theme.fontScale}
-          min={0.8}
-          max={1.25}
+          min={LIMITS.fontScale.min}
+          max={LIMITS.fontScale.max}
           step={0.01}
           format={(v) => `${Math.round(v * 100)}%`}
           onChange={(v) => actions.updateTheme((t) => void (t.fontScale = v), 'fontScale')}
@@ -88,7 +91,7 @@ export function ThemePanel() {
           label="Altura de linha"
           value={theme.lineHeight}
           min={0.85}
-          max={1.3}
+          max={1.35}
           step={0.01}
           format={(v) => `${Math.round(v * 100)}%`}
           onChange={(v) => actions.updateTheme((t) => void (t.lineHeight = v), 'lineHeight')}
@@ -99,8 +102,8 @@ export function ThemePanel() {
         <Range
           label="Espaçamento geral"
           value={theme.spacing}
-          min={0.6}
-          max={1.6}
+          min={LIMITS.spacing.min}
+          max={LIMITS.spacing.max}
           step={0.01}
           format={(v) => `${Math.round(v * 100)}%`}
           onChange={(v) => actions.updateTheme((t) => void (t.spacing = v), 'spacing')}
@@ -110,6 +113,40 @@ export function ThemePanel() {
       <button type="button" className="btn btn-ghost btn-block" onClick={() => actions.resetTheme()}>
         <RotateCcw size={14} /> Restaurar estilo do template
       </button>
+    </div>
+  );
+}
+
+const FIT_MESSAGES: Record<FitResult, string> = {
+  filled: 'Texto e espaçamento aumentados para ocupar a página.',
+  shrunk: 'Texto e espaçamento reduzidos para nada ficar cortado.',
+  unchanged: 'O layout já está no ponto ideal.',
+  impossible: 'O conteúdo não cabe nem no tamanho mínimo. Mova parte dele para outra página.',
+};
+
+/** Uses the free space at the bottom of the page (or removes overflow) in one click. */
+function FitToPage() {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  return (
+    <div className="fit-card">
+      <button
+        type="button"
+        className="btn btn-primary btn-block"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setMessage('');
+          try {
+            setMessage(FIT_MESSAGES[await fitToPage()]);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <Maximize size={15} /> {busy ? 'Ajustando…' : 'Preencher página'}
+      </button>
+      <p className="field-hint">{message || 'Ajusta texto e espaçamento para ocupar o espaço livre sem cortar conteúdo. Dá para desfazer (Ctrl+Z).'}</p>
     </div>
   );
 }

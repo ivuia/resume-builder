@@ -1,7 +1,7 @@
 import { AlignJustify, MoveVertical, SeparatorHorizontal, Shapes, Tag, Tags } from 'lucide-react';
 import { FieldGroup, IconPicker, LinesInput, Range, Segmented, Select, TextArea, TextInput, Toggle } from '../editor/fields';
 import { Icon } from '../ui/icons';
-import { AlignField, Placeholder, SectionFields, SectionHeader, cx, sectionDefaults } from './shared';
+import { AlignField, Placeholder, SectionHeader, SectionStyleFields, SectionTitleField, cx, mdSection, sectionDefaults } from './shared';
 import type { Align, BlockDefinition, SectionProps } from './types';
 
 /* ------------------------------------------------------------------ */
@@ -34,7 +34,7 @@ export const dividerBlock: BlockDefinition<Record<string, never>, DividerProps> 
       </div>
     );
   },
-  Inspector: ({ block, setProps }) => {
+  Style: ({ block, setProps }) => {
     const p = block.props;
     return (
       <FieldGroup title="Aparência">
@@ -81,6 +81,7 @@ export const labelBlock: BlockDefinition<LabelData, LabelProps> = {
   createData: () => ({ text: 'Rótulo' }),
   defaultProps: { variant: 'heading', showIcon: true, icon: 'star', align: 'left' },
   describe: (b) => b.data.text,
+  toMarkdown: (b) => (b.data.text.trim() ? (b.props.variant === 'heading' ? `## ${b.data.text.trim()}` : `**${b.data.text.trim()}**`) : ''),
   Render: ({ block }) => {
     const p = block.props;
     if (p.variant === 'heading') {
@@ -99,29 +100,25 @@ export const labelBlock: BlockDefinition<LabelData, LabelProps> = {
       </div>
     );
   },
-  Inspector: ({ block, setData, setProps }) => {
+  Content: ({ block, setData }) => <TextInput label="Texto" value={block.data.text} onChange={(v) => setData({ text: v }, 'text')} />,
+  Style: ({ block, setProps }) => {
     const p = block.props;
     return (
-      <>
-        <FieldGroup title="Conteúdo">
-          <TextInput label="Texto" value={block.data.text} onChange={(v) => setData({ text: v }, 'text')} />
-        </FieldGroup>
-        <FieldGroup title="Aparência">
-          <Segmented
-            label="Estilo"
-            value={p.variant}
-            onChange={(v) => setProps({ variant: v })}
-            options={[
-              { value: 'heading', label: 'Título de seção' },
-              { value: 'eyebrow', label: 'Sobrescrito' },
-              { value: 'pill', label: 'Pílula' },
-            ]}
-          />
-          <Toggle label="Ícone" checked={p.showIcon} onChange={(v) => setProps({ showIcon: v })} />
-          {p.showIcon && <IconPicker label="Ícone" value={p.icon} onChange={(v) => setProps({ icon: v })} />}
-          <AlignField value={p.align} onChange={(v) => setProps({ align: v })} />
-        </FieldGroup>
-      </>
+      <FieldGroup title="Aparência">
+        <Segmented
+          label="Estilo"
+          value={p.variant}
+          onChange={(v) => setProps({ variant: v })}
+          options={[
+            { value: 'heading', label: 'Título de seção' },
+            { value: 'eyebrow', label: 'Sobrescrito' },
+            { value: 'pill', label: 'Pílula' },
+          ]}
+        />
+        <Toggle label="Ícone" checked={p.showIcon} onChange={(v) => setProps({ showIcon: v })} />
+        {p.showIcon && <IconPicker label="Ícone" value={p.icon} onChange={(v) => setProps({ icon: v })} />}
+        <AlignField value={p.align} onChange={(v) => setProps({ align: v })} />
+      </FieldGroup>
     );
   },
 };
@@ -146,6 +143,14 @@ export const badgesBlock: BlockDefinition<BadgesData, BadgesProps> = {
   createData: () => ({ title: 'Interesses', items: [] }),
   defaultProps: { ...sectionDefaults('heart'), variant: 'soft' },
   describe: (b) => b.data.title,
+  toMarkdown: (b) =>
+    mdSection(
+      b.props.showTitle ? b.data.title : '',
+      b.data.items
+        .filter((i) => i.trim())
+        .map((i) => i.trim())
+        .join(', '),
+    ),
   Render: ({ block, ctx }) => {
     const items = block.data.items.filter((i) => i.trim());
     return (
@@ -165,12 +170,15 @@ export const badgesBlock: BlockDefinition<BadgesData, BadgesProps> = {
       </section>
     );
   },
-  Inspector: ({ block, setData, setProps }) => (
+  Content: ({ block, setData }) => (
     <>
-      <FieldGroup title="Conteúdo">
-        <LinesInput label="Itens" value={block.data.items} onChange={(v) => setData({ items: v }, 'items')} />
-      </FieldGroup>
-      <SectionFields title={block.data.title} props={block.props} setTitle={(v) => setData({ title: v }, 'title')} setProps={(x) => setProps(x)} />
+      <SectionTitleField value={block.data.title} onChange={(v) => setData({ title: v }, 'title')} />
+      <LinesInput label="Itens" value={block.data.items} onChange={(v) => setData({ items: v }, 'items')} />
+    </>
+  ),
+  Style: ({ block, setProps }) => (
+    <>
+      <SectionStyleFields props={block.props} setProps={(x) => setProps(x)} />
       <FieldGroup title="Aparência">
         <Segmented
           label="Estilo"
@@ -211,16 +219,13 @@ export const iconBlock: BlockDefinition<Record<string, never>, IconProps> = {
     const p = block.props;
     return (
       <div className={cx('rb-icon-wrap', `rb-align-${p.align}`)}>
-        <span
-          className={cx('rb-icon', `rb-icon--${p.color}`, p.framed && 'rb-icon--framed')}
-          style={{ width: `${p.size}mm`, height: `${p.size}mm` }}
-        >
+        <span className={cx('rb-icon', `rb-icon--${p.color}`, p.framed && 'rb-icon--framed')} style={{ width: `${p.size}mm`, height: `${p.size}mm` }}>
           <Icon name={p.icon} />
         </span>
       </div>
     );
   },
-  Inspector: ({ block, setProps }) => {
+  Style: ({ block, setProps }) => {
     const p = block.props;
     return (
       <FieldGroup title="Aparência">
@@ -263,6 +268,7 @@ export const textBlock: BlockDefinition<TextData, TextProps> = {
   createData: () => ({ title: 'Seção', text: '' }),
   defaultProps: { ...sectionDefaults('sparkles'), align: 'left' },
   describe: (b) => b.data.title || b.data.text.slice(0, 30),
+  toMarkdown: (b) => mdSection(b.props.showTitle ? b.data.title : '', b.data.text),
   Render: ({ block, ctx }) => (
     <section className="rb-section">
       <SectionHeader title={block.data.title} props={block.props} />
@@ -271,12 +277,15 @@ export const textBlock: BlockDefinition<TextData, TextProps> = {
       </p>
     </section>
   ),
-  Inspector: ({ block, setData, setProps }) => (
+  Content: ({ block, setData }) => (
     <>
-      <FieldGroup title="Conteúdo">
-        <TextArea label="Texto" rows={8} value={block.data.text} onChange={(v) => setData({ text: v }, 'text')} />
-      </FieldGroup>
-      <SectionFields title={block.data.title} props={block.props} setTitle={(v) => setData({ title: v }, 'title')} setProps={(x) => setProps(x)} />
+      <SectionTitleField value={block.data.title} onChange={(v) => setData({ title: v }, 'title')} />
+      <TextArea label="Texto" rows={8} value={block.data.text} onChange={(v) => setData({ text: v }, 'text')} />
+    </>
+  ),
+  Style: ({ block, setProps }) => (
+    <>
+      <SectionStyleFields props={block.props} setProps={(x) => setProps(x)} />
       <FieldGroup title="Aparência">
         <AlignField value={block.props.align} onChange={(v) => setProps({ align: v })} />
       </FieldGroup>
@@ -297,7 +306,7 @@ export const spacerBlock: BlockDefinition<Record<string, never>, { height: numbe
   defaultProps: { height: 6 },
   describe: (b) => `${b.props.height} mm`,
   Render: ({ block }) => <div className="rb-spacer" style={{ height: `${block.props.height}mm` }} />,
-  Inspector: ({ block, setProps }) => (
+  Style: ({ block, setProps }) => (
     <FieldGroup title="Aparência">
       <Range label="Altura" value={block.props.height} min={1} max={60} onChange={(v) => setProps({ height: v }, 'height')} format={(v) => `${v} mm`} />
     </FieldGroup>

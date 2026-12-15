@@ -3,7 +3,7 @@ import { createId } from '../core/ids';
 import type { Entry } from '../core/schema';
 import { FieldGroup, LinesInput, Segmented, SortableList, TextArea, TextInput, Toggle } from '../editor/fields';
 import { prettyUrl } from './contact';
-import { Placeholder, SectionFields, SectionHeader, cx, formatRange, sectionDefaults } from './shared';
+import { Placeholder, SectionHeader, SectionStyleFields, SectionTitleField, cx, formatRange, mdSection, sectionDefaults } from './shared';
 import type { BlockDefinition, SectionProps } from './types';
 
 /**
@@ -65,6 +65,23 @@ export const entriesBlock: BlockDefinition<EntriesData, EntriesProps> = {
     labels: { title: 'Título', subtitle: 'Organização' },
   },
   describe: (b) => `${b.data.title} · ${b.data.items.length}`,
+  toMarkdown: (b) => {
+    const p = b.props;
+    const body = b.data.items
+      .map((item) => {
+        const head = [item.title, p.showSubtitle && item.subtitle].filter(Boolean).join(' — ');
+        const meta = [formatRange(item.start, item.end), p.showLocation && item.location].filter(Boolean).join(' · ');
+        const lines = [`### ${head}`];
+        if (meta) lines.push(`*${meta}*`);
+        if (p.showDescription && item.description.trim()) lines.push('', item.description.trim());
+        const bullets = p.showBullets ? item.bullets.filter((x) => x.trim()) : [];
+        if (bullets.length) lines.push('', ...bullets.map((x) => `- ${x.trim()}`));
+        if (item.url) lines.push('', item.url);
+        return lines.join('\n');
+      })
+      .join('\n\n');
+    return mdSection(p.showTitle ? b.data.title : '', body);
+  },
   Render: ({ block, ctx }) => {
     const p = block.props;
     const items = block.data.items;
@@ -93,39 +110,40 @@ export const entriesBlock: BlockDefinition<EntriesData, EntriesProps> = {
       </section>
     );
   },
-  Inspector: ({ block, setData, setProps }) => {
+  Content: ({ block, setData }) => {
     const p = block.props;
     return (
       <>
-        <FieldGroup title="Itens">
-          <SortableList<Entry>
-            items={block.data.items}
-            onChange={(items) => setData({ items }, 'items')}
-            itemTitle={(i) => [i.title, i.subtitle].filter(Boolean).join(' · ')}
-            createItem={() => createEntry()}
-            addLabel="Adicionar item"
-            renderItem={(item, update) => (
-              <>
-                <TextInput label={p.labels.title} value={item.title} onChange={(v) => update({ title: v })} />
-                <TextInput label={p.labels.subtitle} value={item.subtitle} onChange={(v) => update({ subtitle: v })} />
-                <div className="field-row">
-                  <TextInput label="Início" value={item.start} placeholder="2021" onChange={(v) => update({ start: v })} />
-                  <TextInput label="Fim" value={item.end} placeholder="Atual" onChange={(v) => update({ end: v })} />
-                </div>
-                <TextInput label="Local" value={item.location} onChange={(v) => update({ location: v })} />
-                <TextArea label="Descrição" value={item.description} rows={3} onChange={(v) => update({ description: v })} />
-                <LinesInput label="Tópicos" value={item.bullets} onChange={(v) => update({ bullets: v })} />
-                <TextInput label="Link" value={item.url} onChange={(v) => update({ url: v })} />
-              </>
-            )}
-          />
-        </FieldGroup>
-        <SectionFields
-          title={block.data.title}
-          props={p}
-          setTitle={(v) => setData({ title: v }, 'title')}
-          setProps={(x) => setProps(x)}
+        <SectionTitleField value={block.data.title} onChange={(v) => setData({ title: v }, 'title')} />
+        <SortableList<Entry>
+          items={block.data.items}
+          onChange={(items) => setData({ items }, 'items')}
+          itemTitle={(i) => [i.title, i.subtitle].filter(Boolean).join(' · ')}
+          createItem={() => createEntry()}
+          addLabel="Adicionar item"
+          renderItem={(item, update) => (
+            <>
+              <TextInput label={p.labels.title} value={item.title} onChange={(v) => update({ title: v })} />
+              <TextInput label={p.labels.subtitle} value={item.subtitle} onChange={(v) => update({ subtitle: v })} />
+              <div className="field-row">
+                <TextInput label="Início" value={item.start} placeholder="2021" onChange={(v) => update({ start: v })} />
+                <TextInput label="Fim" value={item.end} placeholder="Atual" onChange={(v) => update({ end: v })} />
+              </div>
+              <TextInput label="Local" value={item.location} onChange={(v) => update({ location: v })} />
+              <TextArea label="Descrição" value={item.description} rows={3} onChange={(v) => update({ description: v })} />
+              <LinesInput label="Tópicos" value={item.bullets} onChange={(v) => update({ bullets: v })} />
+              <TextInput label="Link" value={item.url} onChange={(v) => update({ url: v })} />
+            </>
+          )}
         />
+      </>
+    );
+  },
+  Style: ({ block, setProps }) => {
+    const p = block.props;
+    return (
+      <>
+        <SectionStyleFields props={p} setProps={(x) => setProps(x)} />
         <FieldGroup title="Aparência">
           <Segmented
             label="Estilo"
@@ -150,29 +168,31 @@ export const entriesBlock: BlockDefinition<EntriesData, EntriesProps> = {
             />
           )}
           {p.display === 'timeline' && (
-            <Segmented
-              label="Marcador"
-              value={p.marker}
-              onChange={(v) => setProps({ marker: v })}
-              options={[
-                { value: 'hollow', label: 'Vazado' },
-                { value: 'filled', label: 'Sólido' },
-                { value: 'ring', label: 'Anel' },
-                { value: 'dot', label: 'Ponto' },
-              ]}
-            />
+            <>
+              <Segmented
+                label="Marcador"
+                value={p.marker}
+                onChange={(v) => setProps({ marker: v })}
+                options={[
+                  { value: 'hollow', label: 'Vazado' },
+                  { value: 'filled', label: 'Sólido' },
+                  { value: 'ring', label: 'Anel' },
+                  { value: 'dot', label: 'Ponto' },
+                ]}
+              />
+              <Segmented
+                label="Linha"
+                value={p.rail}
+                onChange={(v) => setProps({ rail: v })}
+                options={[
+                  { value: 'continuous', label: 'Contínua' },
+                  { value: 'segmented', label: 'Por item' },
+                ]}
+              />
+            </>
           )}
-          {p.display === 'timeline' && (
-            <Segmented
-              label="Linha"
-              value={p.rail}
-              onChange={(v) => setProps({ rail: v })}
-              options={[
-                { value: 'continuous', label: 'Contínua' },
-                { value: 'segmented', label: 'Por item' },
-              ]}
-            />
-          )}
+        </FieldGroup>
+        <FieldGroup title="Detalhes exibidos">
           <Toggle label={`Mostrar ${p.labels.subtitle.toLowerCase()}`} checked={p.showSubtitle} onChange={(v) => setProps({ showSubtitle: v })} />
           <Toggle label="Mostrar local" checked={p.showLocation} onChange={(v) => setProps({ showLocation: v })} />
           <Toggle label="Mostrar descrição" checked={p.showDescription} onChange={(v) => setProps({ showDescription: v })} />

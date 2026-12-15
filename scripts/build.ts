@@ -9,6 +9,7 @@
  */
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import tailwind from 'bun-plugin-tailwind';
 
 const root = join(import.meta.dir, '..');
 const outdir = join(root, 'dist');
@@ -21,6 +22,7 @@ const result = await Bun.build({
   entrypoints: [join(root, 'index.html')],
   outdir,
   target: 'browser',
+  plugins: [tailwind],
   minify: true,
   sourcemap: 'linked',
   splitting: true,

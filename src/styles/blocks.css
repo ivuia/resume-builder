@@ -305,15 +305,36 @@
   position: absolute;
   left: 50%;
   bottom: var(--entry-gap);
-  width: calc(var(--marker) * 0.8);
-  height: calc(var(--marker) * 0.8);
+  box-sizing: border-box;
+  width: var(--marker);
+  height: var(--marker);
   border-radius: 50%;
-  background: var(--fg-accent);
+  background: var(--fg-contrast);
+  border: 0.9pt solid var(--fg-accent);
   transform: translate(-50%, 50%);
+  z-index: 1;
+}
+
+/* The bottom cap mirrors the top marker exactly, so both ends match. */
+.rb-rail-segmented.rb-marker-dot .rb-entry-rail::after {
+  background: var(--fg-accent);
+  border: 0;
+}
+
+.rb-rail-segmented.rb-marker-filled .rb-entry-rail::after {
+  background: var(--fg-accent);
+}
+
+.rb-rail-segmented.rb-marker-ring .rb-entry-rail::after {
+  background: var(--fg-accent);
+  border-color: var(--fg-contrast);
+  border-width: 0.7mm;
+  box-shadow: 0 0 0 0.8pt var(--fg-accent);
 }
 
 .rb-entry-marker {
   position: absolute;
+  box-sizing: border-box;
   top: var(--marker-top);
   left: 50%;
   width: var(--marker);
